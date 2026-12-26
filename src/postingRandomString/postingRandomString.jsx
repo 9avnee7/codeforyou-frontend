@@ -1,62 +1,107 @@
-import { useState } from "react";
-import loadingGIF from '../assets/ballLoading.gif';
+import { useContext, useEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
+import { API_URL } from "../config";
+import { GlobalContext } from "..";
 
 const PostingRandomString = () => {
-  const [randomString, setRandomString] = useState("");
+  const { setNotice } = useContext(GlobalContext);
+  const [status, setStatus] = useState("checking");
+  const [checkedAt, setCheckedAt] = useState("");
+  const [sampleUser, setSampleUser] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleStringPost = async () => {
+  const checkLookup = async ({ announce } = { announce: false }) => {
     setLoading(true);
-
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_GATEWAY_URL}/fetch-random-string`);
-      const data = await res.json();
-      const fetchedString = data.randomString;  // Temporary variable
-      setRandomString(fetchedString);
-
-      const today = new Date();
-      const hour = today.toLocaleTimeString("en-US", { hour: "numeric", hour12: true }).split(" ")[0];
-      const meridiem = today.toLocaleTimeString("en-US", { hour: "numeric", hour12: true }).split(" ")[1];
-
-      console.log(`Hour: ${hour}, Meridiem: ${meridiem}`);
-
-      console.log("Entering if condition");
-
-        const postUrl = `${import.meta.env.VITE_API_GATEWAY_URL}/string/postOrUpdateRandomString`;
-
-        const postRes = await fetch(postUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            stringId: "67e37978e9e70b69e21a4fc4",
-            stringToPost: fetchedString, // Use fetched string directly
-          }),
-        });
-
-        if (postRes.ok) {
-          const postData = await postRes.json();
-          console.log(postData);
-          alert("GFG String Posted Successfully");
-        } else {
-          alert("Error Posting GFG String");
-        }
-      
-    } catch (error) {
-      console.error("Error fetching or posting data:", error);
+    if (announce) {
+      setNotice({
+        status: "loading",
+        title: "Checking GFG lookup",
+        message: "Reading a public GeeksforGeeks profile to confirm saves can fetch stats.",
+      });
     }
 
-    setLoading(false);
+    try {
+      const res = await fetch(`${API_URL}/api/gfg-status`);
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        setStatus("missing");
+        setSampleUser("");
+        if (announce) {
+          setNotice({
+            status: "error",
+            title: "GFG lookup failed",
+            message: data.error || "GeeksforGeeks did not return a public profile.",
+          });
+        }
+        return;
+      }
+
+      setStatus("ready");
+      setSampleUser(data.sampleUser || "");
+      setCheckedAt(data.checkedAt || new Date().toISOString());
+      if (announce) {
+        setNotice({
+          status: "success",
+          title: "GFG lookup is working",
+          message: "Profile saves can read public GeeksforGeeks stats again.",
+        });
+      }
+    } catch (error) {
+      console.error("Error checking GFG lookup:", error);
+      setStatus("missing");
+      if (announce) {
+        setNotice({
+          status: "error",
+          title: "GFG lookup failed",
+          message: "The check failed. Try again in a moment.",
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
+  useEffect(() => {
+    checkLookup();
+  }, []);
+
   return (
-    <div className="flex justify-center items-center">
-      <button
-        onClick={handleStringPost}
-        className="bg-[#df2424] text-white text-2xl pr-6 px-5 py-3 rounded-lg hover:bg-white hover:text-black border-2 hover:border-red-800 hover:text-red-800 flex items-center gap-2"
-      >
-        {loading ? <img src={loadingGIF} alt="loading" className="w-12 h-12" /> : "Update GFG String"}
-      </button>
-    </div>
+    <section className="admin-card">
+      <div className="admin-card-head">
+        <div>
+          <p className="eyebrow">GeeksforGeeks</p>
+          <h2>Profile lookup</h2>
+          <p className="lead">
+            GFG profile saves read public stats directly. Use this check if those saves start failing.
+          </p>
+        </div>
+        <button className="btn btn-primary" type="button" onClick={() => checkLookup({ announce: true })} disabled={loading}>
+          {loading ? (
+            <>
+              <LoaderCircle size={16} className="notice-spin" />
+              Checking…
+            </>
+          ) : (
+            "Check GFG lookup"
+          )}
+        </button>
+      </div>
+      <dl className="admin-meta">
+        <div>
+          <dt>Status</dt>
+          <dd>{status === "checking" ? "Checking…" : status === "ready" ? "Ready" : "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt>Sample profile</dt>
+          <dd className="admin-token">{sampleUser || "Not confirmed"}</dd>
+        </div>
+        <div>
+          <dt>Last checked</dt>
+          <dd>{checkedAt ? new Date(checkedAt).toLocaleString() : "Not recorded"}</dd>
+        </div>
+      </dl>
+    </section>
   );
 };
 

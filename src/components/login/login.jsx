@@ -1,11 +1,11 @@
 import { useContext, useState } from "react";
 import { Link ,useNavigate} from 'react-router-dom';
-import loginIllustration from "../../assets/undraw_login_wqkt.svg";
 import { GlobalContext } from "../..";
 import { useGoogleLogin } from "@react-oauth/google";
+import { API_URL } from "../../config";
 
 export default function LoginPage() {
-    const {loggedIn,setLoggedIn,setAccessToken,userInfo,setUserInfo,redirectionPath}=useContext(GlobalContext);
+    const {loggedIn,setLoggedIn,setAccessToken,setUserInfo,redirectionPath,setNotice}=useContext(GlobalContext);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -14,7 +14,7 @@ export default function LoginPage() {
     const handleGoogleLogin=useGoogleLogin({
       onSuccess:async(tokenResponse)=>{
         if (loggedIn) {
-          alert("You are already logged in!");
+          navigate("/dashboard");
           return;
       }
         console.log(tokenResponse)
@@ -28,7 +28,7 @@ export default function LoginPage() {
         const username=userInfo.email.split('@')[0];
         console.log(username);
     
-        const response = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/googlelogin`, {
+        const response = await fetch(`${API_URL}/api/user/googlelogin`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials:"include",
@@ -54,7 +54,7 @@ export default function LoginPage() {
           setLoggedIn(true);
           setAccessToken(data.token.accessToken);
           setUserInfo({userData:data?.data})
-          navigate('/dashboard');
+          navigate(`/${redirectionPath || 'dashboard'}`);
         }
         // setLoggedIn(true);
         // setAccessToken(tokenResponse.access_token);
@@ -71,114 +71,85 @@ export default function LoginPage() {
       e.preventDefault(); 
       try { 
         if(loggedIn){
-        alert('you are already logged in');
-        navigate('/');
+        navigate('/dashboard');
         return;
       }
-      console.log("Logging in with:", email, password);
-      
-      const response = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/loginUser`, {
+      const response = await fetch(`${API_URL}/api/user/loginUser`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials:"include",
         body: JSON.stringify({ email, password }),
       });
-      console.log(response);
       const data = await response.json();
       if(!response.ok){
-        alert('some trouble occured logging you in you are not registered')
+        setNotice({status:'error',title:'Could not sign in',message:data.message || 'Check your email and password.'})
         return
     }
-      console.log("Server Response:", data.data.accessToken);
 
-      const userDataResponse=await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/fetchuserdata`,{
+      const accessToken = data?.data?.accessToken || data?.accessToken;
+      const userId = data?.data?.userId || data?.userId;
+
+      const userDataResponse=await fetch(`${API_URL}/api/user/fetchuserdata`,{
         method:"GET",
         credentials:"include",
         headers:{
-          'x-user-id':data.data.userId,
-          'Authorization':`Bearer ${data.data.accessToken}`,
+          'x-user-id': userId,
+          'Authorization':`Bearer ${accessToken}`,
           'Content-Type':"application/json"
         }
       });
 
-      
       const userData=await userDataResponse.json();
-      console.log("only data on login",userData)
-      console.log("userdata on login",userData)
       setUserInfo(userData);
-      console.log("user info in login",userInfo)
-      setAccessToken(data.accessToken);
-
-      if (response.ok) {
-        alert("Login Successful!");
-        
-      } else {
-        alert(data.message || "Login failed. Please try again.");
-      }
-
-      localStorage.setItem('loggedInStatus',JSON.stringify(true));
-      setLoggedIn(JSON.parse(localStorage.getItem('loggedInStatus')));
-      navigate(`/${redirectionPath}`);
+      setAccessToken(accessToken);
+      setLoggedIn(true);
+      navigate(`/${redirectionPath || "dashboard"}`);
 
 
     } catch (error) {
       console.error("Login Error:", error);
-      alert("Something went wrong. Please try again later.");
+      setNotice({status:"error",title:"Could not sign in",message:"The server did not respond. Try again in a moment."});
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-6">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg flex flex-col items-center">
-        <img src={loginIllustration} alt="Login Illustration" width={250} height={250} className="mb-6" />
-        <h2 className="text-[#6C63FF] text-2xl font-semibold text-center mb-6">
-          Welcome Back
-        </h2>
-        <form className="w-full flex flex-col space-y-4" onSubmit={handleLogin}>
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="p-3 rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
-          />
-          <div className="relative">
+    <div className="auth-page">
+      <div className="auth-card">
+        <h1>Welcome back</h1>
+        <p className="lead">Sign in to open your dashboard and platform stats.</p>
+        <form onSubmit={handleLogin}>
+          <div className="field">
+            <label htmlFor="login-email">Email</label>
             <input
+              id="login-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="field password-wrap">
+            <label htmlFor="login-password">Password</label>
+            <input
+              id="login-password"
               type={showPassword ? "text" : "password"}
-              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="p-3 w-full rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
+              required
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-3 text-gray-600 hover:text-black"
-            >
-              {showPassword ? "🙈" : "👁️"}
+            <button type="button" onClick={() => setShowPassword(!showPassword)}>
+              {showPassword ? "Hide" : "Show"}
             </button>
           </div>
-          <button
-            type="submit"
-            className="bg-[#6C63FF] text-white py-3 rounded-lg font-semibold tracking-wide hover:bg-[#5548d9] transition-transform transform hover:scale-105 active:scale-95"
-          >
-            Login
-          </button>
+          <button className="btn btn-primary" type="submit">Login</button>
         </form>
-        <p className="text-gray-600 text-center mt-4 text-sm">
-          Don't have an account? <Link to="/register" className="text-[#6C63FF]">Sign Up</Link>
+        <p className="auth-switch">
+          New here? <Link to="/register">Create an account</Link>
         </p>
-        <div className="googleLogin">
-        <div 
-         onClick={handleGoogleLogin}
-          className="signinbutton p-4 mt-4 bg-[#6C63FF] flex items-center justify-evenly gap-2 text-white py-3 rounded-lg font-semibold tracking-wide hover:bg-[#5548d9] transition-transform transform hover:scale-105 active:scale-95">
-        <i className="fa-brands fa-google"></i>
-        <span>Continue with Google</span>
-        </div>
-        </div>
+        <button className="btn btn-secondary google-btn" type="button" onClick={handleGoogleLogin}>
+          Continue with Google
+        </button>
       </div>
-
-      
     </div>
   );
 }

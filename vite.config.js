@@ -15,4 +15,10 @@ export default defineConfig({
     exclude: ['puppeteer', 'agent-base', 'proxy-agent']
   },
   plugins: [react(),tailwindcss()],
+  server: {
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
+  },
 })

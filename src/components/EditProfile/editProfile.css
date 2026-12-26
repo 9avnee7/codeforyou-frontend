@@ -1,0 +1,302 @@
+.profile-editor {
+  max-width: calc(1080px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter) 72px;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 80px);
+  align-items: start;
+}
+
+/* Contestant pass, hanging from the navbar */
+.pass-column { position: sticky; top: var(--nav-h); }
+
+.lanyard {
+  width: 28px;
+  height: 56px;
+  margin: 0 auto -14px;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 8px, var(--accent-hover) 8px 16px);
+}
+
+.pass {
+  padding: 16px 20px 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+.pass-slot {
+  position: relative;
+  width: 64px;
+  height: 12px;
+  margin: 0 auto 16px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.pass-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 5 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.pass-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.pass-initials {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 104px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.pass-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+
+.pass-photo-action {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.pass-photo:hover .pass-photo-action { background: var(--ink); color: var(--bg); }
+.pass-photo:focus-within, .pass-photo.is-dragging { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.pass-name {
+  margin: 20px 0 6px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.pass-handle { margin: 0; color: var(--accent); font-family: var(--font-mono); font-size: 14px; }
+.pass-bio { margin: 12px 0 0; min-height: 50px; overflow-wrap: anywhere; }
+
+.pass-facts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.pass-facts li { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.pass-facts svg { flex: none; margin-top: 3px; }
+.pass .is-empty { color: var(--ink-muted); font-style: italic; }
+
+.pass-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.pass-links, .pass-platforms { display: flex; align-items: center; gap: 10px; }
+.pass-platforms { gap: 6px; }
+.pass-platforms a { color: var(--accent); font-size: 14px; text-decoration: underline; }
+.pass-links svg { color: var(--ink-muted); transition: color 200ms ease, transform 200ms ease; }
+.pass-links svg.is-on { color: var(--accent); transform: translateY(-2px); }
+
+.pass-progress { margin-top: 16px; }
+.pass-progress > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.pass-progress span { height: 10px; border-radius: 3px; background: var(--nav-track); transition: background 220ms ease; }
+.pass-progress span.is-on { background: var(--accent); }
+.pass-progress p { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+.pass-share { float: right; margin-top: 8px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+
+.pass-role { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.pass-role svg { flex: none; }
+.pass-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.pass-skills span { padding: 2px 8px; border-radius: 4px; background: var(--bg-input); font-size: 14px; overflow-wrap: anywhere; }
+
+.pass-open {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--forest);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Form */
+.profile-form { padding-top: 56px; display: grid; gap: 48px; min-width: 0; }
+
+.profile-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 20px; }
+
+.profile-form legend {
+  margin-bottom: 20px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field-pair.is-education { grid-template-columns: minmax(0, 1fr) 150px; }
+.field-hint { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.field-top { display: flex; justify-content: space-between; align-items: baseline; }
+.field-top span { font-family: var(--font-mono); font-size: 14px; color: var(--ink-muted); }
+.field-top .is-full { color: var(--gold); }
+.profile-form textarea { resize: vertical; }
+
+.bio-meter { height: 3px; border-radius: 2px; background: var(--nav-track); overflow: hidden; }
+.bio-meter i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform 160ms ease; }
+
+.skills-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.skills-input:focus-within { outline: 2px solid var(--accent); border-color: var(--accent); }
+.skills-input > span { display: inline-flex; align-items: center; padding-left: 12px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.skills-input button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; background: none; color: inherit; cursor: pointer; }
+.field .skills-input input { flex: 1 1 130px; width: auto; min-width: 0; height: 34px; padding: 0 6px; border: 0; outline: 0; background: none; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 56px; cursor: pointer; }
+.switch-row span { color: var(--ink-soft); }
+.switch-row strong { display: block; color: var(--ink); }
+
+.switch-row input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 56px;
+  height: 32px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.switch-row input::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--ink-muted);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background 180ms ease;
+}
+
+.switch-row input:checked { background: var(--accent); border-color: var(--accent); }
+.switch-row input:checked::after { transform: translateX(24px); background: var(--accent-ink); }
+
+.link-rows { border-top: 1px solid var(--line); }
+
+.link-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Accent underline draws in from the left when a row is being edited */
+.link-row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.link-row:focus-within::after { transform: scaleX(1); }
+.link-row label { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.link-row label svg { color: var(--ink-muted); transition: color 160ms ease; }
+.link-row:focus-within label svg { color: var(--accent); }
+
+.link-row input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.link-row input::placeholder { color: var(--ink-muted); }
+.field-error { margin: 0; font-size: 14px; color: var(--danger); }
+.link-row .field-error { grid-column: 2; padding-bottom: 12px; }
+.pass > .field-error { margin-top: 8px; }
+
+.save-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 20px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.save-bar span[role="status"] { margin-right: auto; font-weight: 600; }
+.save-bar .btn-secondary { color: var(--bg); border-color: var(--line); }
+.save-bar .btn-secondary:hover { color: var(--bg); border-color: var(--bg); }
+.save-bar .btn-primary { background: var(--bg); color: var(--accent); }
+.save-bar .btn-primary:hover { background: var(--bg-input); color: var(--ink); }
+
+@media (max-width: 860px) {
+  .profile-editor { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pass-column { position: static; width: 100%; max-width: 420px; margin: 0 auto; }
+  .lanyard { height: 40px; }
+  .profile-form { padding-top: 40px; gap: 40px; }
+}
+
+/* On phones the pass turns into a compact landscape card so the form is reachable */
+@media (max-width: 560px) {
+  .pass { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; }
+  .pass-slot, .pass > .field-error, .pass-facts, .pass-skills, .pass-foot, .pass-progress { grid-column: 1 / -1; }
+  .pass-photo { grid-row: 2 / span 4; aspect-ratio: auto; min-height: 128px; }
+  .pass-initials { font-size: 52px; }
+  .pass-open { top: 0; left: 0; right: 0; padding: 4px; border-radius: 0; text-align: center; }
+  .pass-photo-action { left: 6px; right: 6px; bottom: 6px; padding: 6px; justify-content: center; gap: 6px; font-size: 0; }
+  .pass-name { margin-top: 0; font-size: 22px; }
+  .pass-bio { margin-top: 8px; font-size: 14px; min-height: 42px; }
+  .field-pair, .field-pair.is-education { grid-template-columns: minmax(0, 1fr); }
+  .link-row { grid-template-columns: 116px minmax(0, 1fr); }
+  .save-bar { padding-left: 14px; gap: 8px; bottom: 8px; }
+  .save-bar .btn { padding: 0 14px; }
+  .save-bar span[role="status"] { font-size: 14px; }
+}

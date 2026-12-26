@@ -1,345 +1,224 @@
+import "./App.css";
+import { lazy, Suspense, useContext, useEffect } from "react";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation } from "react-router-dom";
+import { motion, MotionConfig } from "framer-motion";
+import Navbar from "./components/navbar/navbar";
+import Hero from "./components/hero/hero";
+import About from "./components/about/about";
+import Faq from "./components/faq/Faq";
+import ContactUs from "./components/contact/contactUs";
+import Testimonials from "./components/testimonials/testimonials";
+import LoginPage from "./components/login/login";
+import { RegisterPage } from "./components/register/register";
+import Footer from "./components/footer/footer";
+import { GlobalContext } from ".";
+import ProtectedRoute from "./components/protectedRoute/protectedRoute";
+import AdminRoute from "./components/protectedRoute/adminRoute";
+import { API_URL } from "./config";
+import GithubSection from "./components/github/githubSection";
+import ShareSection from "./components/share/shareSection";
+import Platforms from "./components/platforms/platforms";
+import CtaBand from "./components/cta/ctaBand";
+import { usePointerGlow, useSwipeScroll } from "./components/motion/interactions";
+import { trackClick, trackOpen, trackPageView } from "./lib/activity";
 
-import './App.css'
-import Navbar from './components/navbar/navbar'
-import Hero from './components/hero/hero'
-import About from './components/about/about'
-import Faq from './components/faq/Faq'
-import ContactUs from './components/contact/contactUs'
-import {createBrowserRouter , RouterProvider } from "react-router-dom";
-import Premium from "./components/hero/premium";
-import Testimonials from './components/testimonials/testimonials'
-import Dashboard from './components/Dashboard/Dashboard'
-// import GFG from './gfgprofile/Gfg'
-import LoginPage from './components/login/login'
-import { RegisterPage } from './components/register/register'
-import AdminPanel from './components/adminPage/adminpage'
-import Footer from './components/footer/footer'
-import { useContext, useEffect } from 'react'
-import { GlobalContext } from '.'
-import ProtectedRoute from './components/protectedRoute/protectedRoute'
-import AddFeedback from './addFeedback/addFeedback'
-// import DashboardHeatmap from './components/calendar/calendar'
-// import ChartTutorial from './components/charts/chart'
-// import TopicBarChart from './components/calendar/calendar'
+const Dashboard = lazy(() => import("./components/Dashboard/Dashboard"));
+// Premium is switched off for now. Restore this import and its route to bring it back.
+// const Premium = lazy(() => import("./components/hero/premium"));
+const Projects = lazy(() => import("./components/projects/projects"));
+const Share = lazy(() => import("./components/share/share"));
+const PublicProfile = lazy(() => import("./components/share/publicProfile"));
+const AdminPanel = lazy(() => import("./components/adminPage/adminpage"));
+const AdminLogin = lazy(() => import("./components/adminPage/adminLogin"));
+const AddFeedback = lazy(() => import("./addFeedback/addFeedback"));
+const SupportPage = lazy(() => import("./components/contact/supportPage"));
+const Addplatform = lazy(() => import("./components/Dashboard/addPlatform/addPlatform"));
+const EditProfile = lazy(() => import("./components/EditProfile/editProfile"));
+const FunZone = lazy(() => import("./components/fun/FunZone"));
 
-import Addplatform from './components/Dashboard/addPlatform/addPlatform'
+const HomePage = () => {
+  const { hash, key } = useLocation();
 
-import HiUser from './components/hiPane/hi'
-import EditProfile from './components/EditProfile/editProfile'
-// import ApexChart from './components/contestChart/contestAreaChart'
-// 
-import MobileNavbar from './components/navbar/mobileNavbar'
-import PostingRandomString from './postingRandomString/postingRandomString'
-import AdminRoute from './components/protectedRoute/adminRoute'
-const router=createBrowserRouter(
-    [
-        {
-            path:'/',
-            element:
-            <div>
-
-              <MobileNavbar/>
-               <Navbar />
-               {/* <ApexChart/> */}
-              <HiUser/>
-               <Hero/>
-               <About/>
-               <Testimonials />
-               <Faq />
-               <ContactUs />
-               {/* <Dashboard /> */}
-               <Footer />
-
-            </div>
-            
-        },
-        {
-
-          path:'/home',
-          element:
-          <div>
-             {/* <Addplatform/> */}
-             <Navbar />
-             <HiUser/>
-             <Hero/>
-             <About/>
-             <Testimonials />
-             <Faq />
-             <ContactUs />
-             <Footer />
-
-          </div>
-          
-      },
-      // {
-      //   path:'/home/dashboard',
-      //   element:<ProtectedRoute/>,
-      //   children:[{
-      //     path:'',
-      //     element:<Addplatform/>
-      //   }]
-        
-      // },
-      {
-
-        path:'/about',
-        element:
-        <div>
-           <Navbar />
-           <HiUser/>
-           <About />
-           {/* <Testimonials />
-           <Faq />
-           <ContactUs /> */}
-           <Footer />
-
-        </div>
-        
-    },{
-    path:'/edit-profiles',
-    elements:<ProtectedRoute/>,
-    children:[{
-      path:'',
-      element: <div className="">
-        <Navbar/>
-        <EditProfile/>
-        <Footer/>
-      </div>
-
-    }]
-  
-  },
-        {
-            path:'/premium',
-            element:<ProtectedRoute />,
-            children:[{
-              path:'',
-              element:(
-              <div>
-              <Navbar />
-              <HiUser/>
-              <Premium/>
-              <Footer />
-               </div>)
-            }]
-          
-        },
-        {
-          path:'/faqs',
-          element:
-          <div>
-             <Navbar />
-             <Faq />
-             {/* <ContactUs /> */}
-             <Footer />
-
-          </div>
-          
-      },
-      {
-        path:'/contact',
-        element:
-        <div>
-           <Navbar />
-           {/* <Faq /> */}
-           <ContactUs />
-           <Footer />
-
-        </div>
-        
-    },
-    {
-      path:'/login',
-      element:
-      <div>
-         <Navbar />
-         {/* <Faq /> */}
-         <LoginPage/>
-         <Footer />
-
-      </div>
-      
-  },
-  {
-    path:'/register',
-    element:
-    <div>
-       <Navbar />
-       {/* <Faq /> */}
-       <RegisterPage/>
-       <Footer />
-
-    </div>
-    
-},
-{
-  path:'/add-platform',
-  element:<ProtectedRoute/>,
-  children:[{
-    path:'',
-    element:  <div>
-    <Navbar/>
-    <Addplatform/>
-    <Footer/>
-    </div>
-  }]
-  
-  
-},
-{
-path:'/admin-page',
-element:<AdminRoute/>,
-children:[{
-  path:'',
-  element: <div>
-      <Navbar />
-     {/* <Faq /> */}
-     <AdminPanel/>
-     <PostingRandomString/>
-     <Footer />
-  </div>
-}]
-},
-{
-   path:'/dashboard',
-   element:<ProtectedRoute />,
-   children:[
-    {
-      path:'',
-      element:(
-        <div>
-          <Navbar/>
-          <HiUser/>
-          <Dashboard/>
-          {/* <Dashboard/> */}
-          <Footer/>
-        </div>
-      )
-    }
-   ]
- },
- {
-  path:'/addFeedback',
-  element:<ProtectedRoute />,
-  children:[
-   {
-     path:'',
-     element:(
-       <div>
-         <Navbar/>
-         <HiUser/>
-         <AddFeedback/>
-         <Footer/>
-       </div>
-     )
-   }
-  ]
-},
-  
-    ]
-)
-
-function App() {
-  // const navigate=useNavigate();
-   const {setAccessToken,setLoggedIn,setUserInfo,userInfo,setLoading}=useContext(GlobalContext);
-
-  //  useEffect(()=>{
-  //       handleStringPost();
-  //  },[])
-   useEffect(()=>{
-      
-      console.log(userInfo)
-   },[userInfo])
-
-
-
-const refresh = async () => {
-    try {
-        console.log("Refreshing token on refresh");
-        const res = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/refresh`, {
-            method: "POST",
-            credentials: "include",
-        });
-
-        const data = await res.json();
-        console.log(data);
-        console.log(data.userId);
-
-        const userInfoFromSessionStorage=JSON.parse(sessionStorage.getItem('userInfo'));
-        console.log("user infot from session on refresh",userInfoFromSessionStorage)
-        if(!userInfoFromSessionStorage){
-          console.log("userinfor from session",userInfoFromSessionStorage)
-
-            if (res.ok) {
-                const userDataResponse = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/fetchuserdata`, {
-                    method: "GET",
-                    credentials: "include",
-                    headers: {
-                        "x-user-id": data?.userId,
-                        "Authorization": `Bearer ${data.accessToken}`,
-                        "Content-Type": "application/json"
-                    }
-                });
-
-                if (userDataResponse.ok) {
-                    const userData = await userDataResponse.json();
-                    console.log(userData)
-                    sessionStorage.setItem('userInfo',JSON.stringify(userData));
-                    const updatedUserInfo = JSON.parse(sessionStorage.getItem('userInfo'));
-                    setUserInfo(updatedUserInfo);
-                    console.log(JSON.parse(userInfoFromSessionStorage))
-                    setAccessToken(data.accessToken);
-                    setLoggedIn(true);
-                    console.log("User Info Updated:", userInfo);
-                } else {
-                    setUserInfo(null);
-                    console.log("error in fetching user info");
-                }
-            } 
-        
-            else {
-                  setAccessToken(null);
-                  setLoggedIn(false);
-              }
-        } 
-        else{
-          console.log("userinfor from else",userInfoFromSessionStorage)
-
-          setUserInfo((userInfoFromSessionStorage));
-          setAccessToken(data.accessToken);
-          setLoggedIn(true);
-          console.log('User info updated from session storage')
-        }
-} catch (e) {
-        console.error("Error occurred on refreshing refreshToken", e);
-        setAccessToken(null);
-        setLoggedIn(false);
-    }finally{
-      setLoading(false);
-    }
-};
-  
-   useEffect(()=>{
-      refresh();
-      const interval=setInterval(()=>{
-      refresh();
-      },14*60*1000)
-
-      return ()=>clearInterval(interval);
-
-   },[])
-   useEffect(() => {
-    console.log("Updated userInfo:", userInfo);
-    sessionStorage.setItem('userInfo',JSON.stringify(userInfo))
-}, [userInfo]);
+  // "key" changes on every click, so pressing the same link twice scrolls again.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, key]);
 
   return (
-
     <>
-    <RouterProvider router={router}/>
-    
+      <Hero />
+      <About />
+      <GithubSection />
+      <ShareSection />
+      <Platforms />
+      <Testimonials />
+      <Faq />
+      <CtaBand />
+      <ContactUs />
     </>
-  )
+  );
+};
+
+// Every full page load gets the key "default", so use the path there or pages inherit each other's scroll.
+const scrollKey = ({ key, pathname }) => (key === "default" ? pathname : key);
+
+// The navbar and footer stay mounted between routes, so only the page itself changes.
+const ActivityTracker = () => {
+  const { pathname } = useLocation();
+  const { loading, accessToken } = useContext(GlobalContext);
+
+  useEffect(() => {
+    if (loading) return;
+    trackOpen(accessToken);
+    trackPageView(pathname, accessToken);
+  }, [loading, pathname, accessToken]);
+
+  useEffect(() => {
+    if (loading) return undefined;
+    const onClick = (event) => trackClick(event.target, accessToken);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [loading, accessToken]);
+
+  return null;
+};
+
+const Layout = () => {
+  const { pathname } = useLocation();
+  const isHome = pathname === "/" || pathname === "/home";
+  usePointerGlow();
+  useSwipeScroll();
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <ActivityTracker />
+      <div className="page-shell">
+        <a className="skip-link" href="#main">Skip to content</a>
+        <Navbar />
+        <main id="main" className={isHome ? "" : "page-offset"}>
+          <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+            <Suspense fallback={<div className="page-fallback">Loading…</div>}>
+              <Outlet />
+            </Suspense>
+          </motion.div>
+        </main>
+        <Footer />
+        <ScrollRestoration getKey={scrollKey} />
+      </div>
+    </MotionConfig>
+  );
+};
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: "/", element: <HomePage /> },
+      { path: "/home", element: <HomePage /> },
+      { path: "/about", element: <About /> },
+      { path: "/faqs", element: <Faq /> },
+      { path: "/contact", element: <SupportPage /> },
+      { path: "/support", element: <SupportPage /> },
+      { path: "/login", element: <LoginPage /> },
+      { path: "/admin/login", element: <AdminLogin /> },
+      { path: "/register", element: <RegisterPage /> },
+      { path: "/u/:slug", element: <PublicProfile /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: "/dashboard", element: <Dashboard /> },
+          { path: "/add-platform", element: <Addplatform /> },
+          { path: "/edit-profiles", element: <EditProfile /> },
+          { path: "/projects", element: <Projects /> },
+          { path: "/share", element: <Share /> },
+          // { path: "/premium", element: <Premium /> },
+          { path: "/addFeedback", element: <AddFeedback /> },
+          { path: "/fun", element: <FunZone /> },
+        ],
+      },
+      {
+        element: <AdminRoute />,
+        children: [{ path: "/admin-page", element: <AdminPanel /> }],
+      },
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
+function App() {
+  const { setAccessToken, setLoggedIn, userInfo, setUserInfo, setLoading } = useContext(GlobalContext);
+
+  // The fallback copy keepSession reads, including profile edits made since sign-in.
+  useEffect(() => {
+    if (userInfo) sessionStorage.setItem("userInfo", JSON.stringify(userInfo));
+  }, [userInfo]);
+
+  const keepSession = () => {
+    const saved = JSON.parse(sessionStorage.getItem("userInfo") || "null");
+    if (!saved?.userData) return;
+    setUserInfo((previous) => previous ?? saved);
+    setLoggedIn(true);
+  };
+
+  const refresh = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/user/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      // Being rate limited or a server hiccup is not the same as being signed out.
+      if (!res.ok && res.status !== 401 && res.status !== 403) {
+        keepSession();
+        return;
+      }
+
+      if (!res.ok) {
+        setAccessToken(null);
+        setLoggedIn(false);
+        return;
+      }
+
+      const data = await res.json();
+      const userDataResponse = await fetch(`${API_URL}/api/user/fetchuserdata`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          "x-user-id": data?.userId,
+          Authorization: `Bearer ${data.accessToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!userDataResponse.ok) {
+        setUserInfo(null);
+        setLoggedIn(false);
+        return;
+      }
+
+      const userData = await userDataResponse.json();
+      setUserInfo(userData);
+      setAccessToken(data.accessToken);
+      setLoggedIn(true);
+    } catch (e) {
+      console.error("Error occurred on refreshing refreshToken", e);
+      keepSession();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    refresh();
+    const interval = setInterval(() => {
+      refresh();
+    }, 14 * 60 * 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return <RouterProvider router={router} />;
 }
 
-export default App
+export default App;

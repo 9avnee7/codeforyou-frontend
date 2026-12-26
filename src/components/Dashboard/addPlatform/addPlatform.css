@@ -1,164 +1,138 @@
-/* addPlatform.css */
+.add-platform-page .lead { max-width: 58ch; color: var(--ink-soft); }
 
-/* General Styles */
-.addPlatformWrapper {
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background-color: #f3f4f6;
-    padding: 2rem;
+.platform-desk-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: end;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
 }
 
-.addPlatformContainer {
-    width: 80%;
-    max-width: 900px;
-    background-color: white;
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    transition: box-shadow 0.3s ease-in-out;
+.platform-desk-head h2 { margin-bottom: 12px; }
+
+.platform-desk-count {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
 }
 
-.addPlatformContainer:hover {
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+.platform-desk-count strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
-/* Individual Platform Card */
-.individualCard {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #f9fafb;
-    padding: 1rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    gap: 1rem;
+.platform-desk-group { margin-top: 36px; }
+
+.platform-desk-group h3 {
+  margin: 0 0 4px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-/* Platform Logo */
-.platformLogo {
-    flex-shrink: 0; /* Prevent shrinking */
-    width: 50px;
-    height: 50px;
+.platform-line {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr) 28px auto;
+  gap: 12px 16px;
+  align-items: center;
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--line);
 }
 
-.platformLogo img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
+.platform-line-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
-/* Platform Name */
-.platformName {
-    font-size: 1rem;
-    font-weight: 500;
+.platform-line-id strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
-/* URL Input */
-.urlContainer {
-    flex-grow: 1;
-    width: 100%;
+.platform-line-id small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-muted);
+  font-size: 13px;
 }
 
-.urlContainer input {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    outline: none;
-    transition: border-color 0.2s ease-in-out;
+.platform-line.is-verified .platform-line-id small { color: var(--forest); }
+
+.platform-line input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 0;
+  color: var(--ink);
 }
 
-.urlContainer input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+.platform-line input:focus {
+  outline: 0;
+  border-bottom-color: var(--accent);
 }
 
-/* Buttons */
-.verifyAndUpdateButton {
-    background-color: #3b82f6;
-    color: white;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s ease-in-out;
+.platform-line-check { display: grid; place-items: center; min-height: 24px; }
+
+.platform-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: flex-end; }
+
+.platform-line .text-action,
+.platform-verify .text-action {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.verifyAndUpdateButton:hover {
-    background-color: #2563eb;
+.platform-line .text-action:hover,
+.platform-verify .text-action:hover { color: var(--accent); }
+
+.platform-verify {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: -4px;
 }
 
-/* Icons */
-.fa-check-circle {
-    color: #10b981;
-    font-size: 1.5rem;
+.platform-verify p { margin: 0; color: var(--ink-soft); }
+
+.platform-verify code {
+  padding: 0;
+  background: none;
+  font-family: var(--font-mono);
+  color: var(--accent);
 }
 
-.fa-circle-exclamation {
-    color: #ef4444;
-    font-size: 1.5rem;
-}
+.platform-verify-error { flex-basis: 100%; color: var(--danger) !important; }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    .addPlatformContainer {
-        width: 95%;
-        padding: 1.5rem;
-    }
+.platform-line.is-github { grid-template-columns: minmax(0, 1fr) auto; }
 
-    .individualCard {
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .platformLogo {
-        width: 40px;
-        height: 40px;
-    }
-
-    .platformName {
-        font-size: 0.9rem;
-        text-align: center;
-    }
-
-    .verifyAndUpdateButton {
-        width: 100%;
-        text-align: center;
-    }
-}
-
-@media (max-width: 480px) {
-    .addPlatformContainer {
-        padding: 1rem;
-    }
-
-    .individualCard {
-        flex-direction: column;
-        padding: 0.75rem;
-        text-align: center;
-    }
-
-    .platformLogo {
-        width: 35px;
-        height: 35px;
-    }
-
-    .platformName {
-        font-size: 0.85rem;
-    }
-
-    .urlContainer {
-        width: 100%;
-    }
-
-    .verifyAndUpdateButton {
-        width: 100%;
-    }
+@media (max-width: 760px) {
+  .platform-desk-head { align-items: start; }
+  .platform-line { grid-template-columns: minmax(0, 1fr) 28px; }
+  .platform-line input,
+  .platform-actions,
+  .platform-verify { grid-column: 1 / -1; }
+  .platform-actions { justify-content: flex-start; }
+  .platform-line.is-github { grid-template-columns: minmax(0, 1fr) auto; }
 }

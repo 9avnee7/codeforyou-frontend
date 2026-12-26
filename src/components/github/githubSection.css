@@ -1,0 +1,15 @@
+.github-pitch { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.github-copy { max-width: 46ch; margin: 0 0 28px; color: var(--ink-soft); font-size: 18px; }
+.github-pitch form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 20px; }
+.github-pitch label { font-weight: 700; }
+.github-pitch .github-field { padding-right: 5px; }
+.github-pitch .github-field .btn { min-width: 100px; font-family: var(--font-body); }
+
+.github-stage > p { margin: 0 0 12px; color: var(--ink-soft); }
+.github-languages { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.github-languages span { flex: 1 1 0; min-width: max-content; padding: 10px 14px; border-radius: 6px; background: var(--lang); color: #10140f; font-size: 14px; font-weight: 700; transform-origin: 50% 100%; }
+.github-repos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+@media (max-width: 860px) {
+  .github-pitch { grid-template-columns: minmax(0, 1fr); }
+}

@@ -2,16 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./src//assets/fevicon.png" />
+    <link rel="icon" type="image/png" href="/src/assets/fevicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Track LeetCode, GeeksforGeeks, Codeforces, and Coding Ninjas, list your GitHub projects, and share one profile." />
     <title>CodeForYou</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Nunito:wght@400;600;700;800&family=Nunito+Sans:wght@400;600;700&family=Outfit:wght@600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        var theme = "desk";
+        try {
+          var saved = localStorage.getItem("cfy-theme");
+          if (saved === "desk" || saved === "haunted" || saved === "cartoon" || saved === "paper" || saved === "terminal" || saved === "sunset") theme = saved;
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.style.colorScheme = theme === "paper" || theme === "cartoon" ? "light" : "dark";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
   </body>
 </html>

@@ -3,6 +3,9 @@ import leetcodeLogo from "../../assets/leetcode.png"
 import GFGLogo from "../../assets/gfg.png"
 // import codechefLogo from '../../assets/codechef_light.png'
 import codeforcesLogo from '../../assets/codeforces.png'
+import codechefLogo from '../../assets/codechef_light.png'
+import atcoderLogo from '../../assets/atcoder.png'
+import hackerrankLogo from '../../assets/hackerrank.png'
 // import hackerrankLogo from '../../assets/hackerrank.png'
 // import interviewbitLogo from '../../assets/interviewbit.png'
 // import { validateLogin } from "../../../../backend/identity-service/src/utils/validation";
@@ -32,6 +35,21 @@ export const platformDetails = [
       platformName: 'CodeForces',
       logo: codeforcesLogo,
       link: 'https://codeforces.com/profile/'
+  },
+  {
+      platformName: 'CodeChef',
+      logo: codechefLogo,
+      link: 'https://www.codechef.com/users/'
+  },
+  {
+      platformName: 'AtCoder',
+      logo: atcoderLogo,
+      link: 'https://atcoder.jp/users/'
+  },
+  {
+      platformName: 'HackerRank',
+      logo: hackerrankLogo,
+      link: 'https://www.hackerrank.com/profile/'
   },
 //   {
 //       platformName: 'HackerRank',

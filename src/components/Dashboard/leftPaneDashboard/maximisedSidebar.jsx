@@ -1,148 +1,156 @@
-import React, { useContext, useEffect,useRef } from "react";
-import { useNavigate ,useLocation} from "react-router-dom";
+import { useContext, useEffect, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { GlobalContext } from "../../../index";
 import { platformDetails } from "../../platformApi/api";
 import Avatar from "react-avatar";
-import './leftPane.css'
+import { ArrowRight, Github, GraduationCap, Linkedin, Mail, MapPin, Menu, Pencil, RefreshCw, Share2, Twitter } from "lucide-react";
+import { cssToken, useThemeName } from "../../../lib/theme";
+import "./leftPane.css";
 
 const MaximizedSidebar = () => {
-   
-    const { selectedPlatform, setSelectedPlatform, handleSideBar,handlePlatformSelection ,setPlatformNameToDisplay,fetchDataFromDB,
-      platformDetailsofUser,setPlatformDetailsofUser
-      ,postDataToDB,userInfo} = useContext(GlobalContext);
-    
+  const {
+    selectedPlatform,
+    setSelectedPlatform,
+    handleSideBar,
+    handlePlatformSelection,
+    setPlatformNameToDisplay,
+    fetchDataFromDB,
+    platformDetailsofUser,
+    setPlatformDetailsofUser,
+    postDataToDB,
+    userInfo,
+  } = useContext(GlobalContext);
 
-    const fetchedData = userInfo?.userData || {};
-    const fetchedprofilePic = fetchedData.profilePic?.[0]?.profileURL || '';
+  useThemeName();
+  const fetchedData = userInfo?.userData || {};
+  const fetchedprofilePic = fetchedData.profilePic?.[0]?.profileURL || "";
+  const fullname = fetchedData?.name || "";
+  const username = fetchedData?.username || "";
+  const bio = fetchedData?.userBio || "";
+  const education = [fetchedData?.userEducation, fetchedData?.graduationYear].filter(Boolean).join(", ");
+  const role = fetchedData?.role || "";
+  const skills = fetchedData?.skills || [];
+  const userLocation = fetchedData?.userLocation || "";
+  const linkedlnURL = fetchedData?.linkedlnURL || "";
+  const githubURL = fetchedData?.githubURL || "";
+  const otherURL = fetchedData?.otherURL || "";
+  const xURL = fetchedData.xURL || "";
 
-    const fullname=fetchedData?.name || '';
-    const username=fetchedData?.username || '';
-    const bio=fetchedData?.userBio|| '';
-    const education=fetchedData?.userEducation || '';
-    const userLocation=fetchedData?.userLocation || '';
-    const linkedlnURL=fetchedData?.linkedlnURL || '';
-    const githubURL=fetchedData?.githubURL || '';
-    const otherURL=fetchedData?.otherURL || '';
-    const xURL=fetchedData.xURL || '';
+  const buttonRef = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-    const buttonRef=useRef(null);
+  useEffect(() => {
+    if (location.pathname === "/dashboard") buttonRef.current?.click();
+  }, [location]);
 
-    const location=useLocation();
+  useEffect(() => {
+    const details = userInfo?.userData?.platformDetails?.map((dt) => {
+      const platformData = platformDetails.find((data) => data.platformName === dt.platformName);
+      return { ...dt, platformLogo: platformData?.logo };
+    });
+    setPlatformDetailsofUser(details || []);
+  }, [userInfo, setPlatformDetailsofUser]);
 
-    useEffect(()=>{
-      if(location.pathname==='/dashboard')
-        buttonRef.current.click();
-    },[location])
+  return (
+    <aside className="leftProfilePane">
+      <button className="sidebar-toggle" onClick={handleSideBar} aria-label="Collapse sidebar">
+        <Menu size={18} />
+      </button>
 
-    const navigate=useNavigate();
-    const handleEditPlatforms =()=>{
-      navigate('/add-platform')
-    }
-    console.log("in max sidebar js",userInfo)
+      <div className="profileSummary">
+        {fetchedprofilePic ? (
+          <img src={fetchedprofilePic} alt="" style={{ width: 96, height: 96, borderRadius: "50%", objectFit: "cover" }} />
+        ) : (
+          <Avatar name={fullname} size="96" round color={cssToken("--accent", "#d6ff4a")} fgColor={cssToken("--accent-ink", "#10140f")} textSizeRatio={1.8} maxInitials={2} />
+        )}
+        <div className="userName">{fullname}</div>
+        <div className="userUniqueName">@{username}</div>
+        {role ? <p className="user-role">{role}</p> : null}
+        {fetchedData?.openToWork ? <span className="user-open">Open to work</span> : null}
+        {bio ? <p className="userBio">{bio}</p> : null}
+        <button className="btn btn-secondary" style={{ marginTop: 12, width: "100%" }} onClick={() => navigate("/edit-profiles")}>
+          Edit profile
+        </button>
+        <Link className="btn btn-primary" style={{ marginTop: 8, gap: 8 }} to="/share"><Share2 size={16} aria-hidden="true" />Share profile</Link>
+      </div>
 
-    useEffect(()=>{
-      const details=userInfo?.userData?.platformDetails.map((dt)=>{
-        const platformData=platformDetails.find((data=>data.platformName===dt.platformName));
-        return {...dt,platformLogo:platformData.logo}
-        }) 
-        setPlatformDetailsofUser(details);
-        console.log("details",details);
+      <div className="socialMediaLinks">
+        {otherURL ? <a href={otherURL} aria-label="Other link"><Mail size={16} /></a> : null}
+        {linkedlnURL ? <a href={linkedlnURL} aria-label="LinkedIn"><Linkedin size={16} /></a> : null}
+        {xURL ? <a href={xURL} aria-label="X"><Twitter size={16} /></a> : null}
+        {githubURL ? <a href={githubURL} aria-label="GitHub"><Github size={16} /></a> : null}
+      </div>
 
-    },[userInfo])
-   
-    
-    console.log('indide sidebat mac',platformDetailsofUser)
+      {(userLocation || education) && (
+        <div className="personalInfo">
+          {userLocation ? <div><MapPin size={16} />{userLocation}</div> : null}
+          {education ? <div><GraduationCap size={16} />{education}</div> : null}
+        </div>
+      )}
 
-    return (
-        <div className="leftProfilePane relative flex flex-col h-fit items-center w-[30%]  bg-white rounded-2xl p-5 shadow-lg gap-6 ">
-        {/* Profile Summary */}
-        <i 
-        onClick={handleSideBar}
-        className="fa-solid fa-bars absolute right-3 cursor-pointer"></i>
+      {skills.length > 0 && <div className="user-skills">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
 
-        <div className="profileSummary flex flex-col items-center text-center w-full"
-
+      <div className="platformWrapper">
+        <div
+          ref={buttonRef}
+          onClick={() => {
+            setSelectedPlatform("overall");
+            setPlatformNameToDisplay("Overall Coding Stats");
+            fetchDataFromDB("overall");
+          }}
+          className={`platform-chip ${selectedPlatform === "overall" ? "active" : ""}`}
         >
-          { fetchedprofilePic? <img src={fetchedprofilePic} alt=""  className="w-42 h-42 rounded-full"/> :<Avatar name={fullname} size="128" round={true} textSizeRatio={1.8} maxInitials={2} />}
-          <div className="userName font-bold text-2xl mt-2">{fullname}</div>
-          <div className="userUniqueName text-blue-500 font-light">@{username}</div>
-          <p className="userBio text-gray-600 text-sm w-[80%] mt-2">
-            {bio}
-          </p>
-          <button className="codeForYouCard border-2 bg-[#6A64FD] text-white border-transparent px-4 py-2 rounded-2xl mt-3 hover:bg-white hover:text-[#6A64FD] hover:border-[#6A64FD] transition shadow-md">
-            Get Your Card
+          <span>Overall stats</span>
+          <button
+            className="icon-btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate("/add-platform");
+            }}
+            aria-label="Edit platforms"
+          >
+            <Pencil size={16} />
           </button>
         </div>
 
-        {/* Social Media Links */}
-        <div className="socialMediaLinks flex justify-center items-center gap-5">
-          <a href={otherURL} className="text-gray-500 hover:text-blue-600 transition"><i className="fa-solid fa-envelope text-xl"></i></a>
-          <a href={linkedlnURL} className="text-gray-500 hover:text-blue-500 transition"><i className="fa-brands fa-linkedin-in text-xl"></i></a>
-          <a href={xURL} className="text-gray-500 hover:text-black transition"><i className="fa-brands fa-x-twitter text-xl"></i></a>
-          <a href={githubURL} className="text-gray-500 hover:text-gray-800 transition"><i className="fa-brands fa-github text-xl"></i></a>
-        </div>
-
-        {/* Personal Information */}
-        <div className="personalInfo flex flex-col w-full p-4 rounded-xl bg-gray-50 shadow-md">
-          <div className="location flex items-center gap-2 text-gray-700">
-            <i className="fa-solid fa-location-dot"></i>
-            <p>{userLocation}</p>
-          </div>
-          <div className="education flex items-center gap-2 text-gray-700 mt-2">
-            <i className="fa-solid fa-graduation-cap"></i>
-            <p>{education}</p>
-          </div>
-        </div>
-
-        {/* Platform Stats */}
-        <div  
-        className="platformWrapper w-full">
-          {/* Overall Stats Card */}
-          <div 
-          ref={buttonRef}
-          onClick={()=>{setSelectedPlatform('overall'),setPlatformNameToDisplay('Overall Coding Stats');
-            fetchDataFromDB('overall')
-          }}
-          // onClick={()=>}
-          className={`overallstats flex items-center justify-between w-full ${selectedPlatform==='overall' ? "bg-[#6A64FD]":"bg-white" } p-4 rounded-xl shadow-md`}>
-            <div className={`seeOverAllDetails text-sm font-semibold  ${selectedPlatform==='overall' ? "text-white":"text-gray-800"} `}>See OverAll Stats</div>
-            <div className="refreshOverAllData cursor-pointer flex gap-5 text-gray-500 hover:text-gray-700 transition">
-            <i 
-            onClick={handleEditPlatforms}
-            className={`fa-solid fa-pen-to-square ${selectedPlatform=='overall' ? "text-white":"text-gray-800"}`}></i>
-             
-            </div>
-          </div>
-
-          {/* Individual Platform Stats */}
-          <div className="individualPlatformWrapper w-full mt-4 space-y-3">
-            { platformDetailsofUser ? platformDetailsofUser.map(({ platformName, platformUsername,platformLogo }, index) => (
-              <div 
-                key={`platform${platformName}`}
-                onClick={()=>{handlePlatformSelection(platformName);
-                  {fetchDataFromDB(platformName,platformUsername)}}}
-                className={`leetcodeStats flex items-center justify-between p-4  ${selectedPlatform==platformName ? "bg-[#6A64FD]":"bg-white"} rounded-xl shadow-md transition hover:shadow-lg`}
+        <div className="individualPlatformWrapper">
+          {platformDetailsofUser?.map(({ platformName, platformUsername, platformLogo }) => (
+            <div
+              key={`platform${platformName}`}
+              onClick={() => {
+                handlePlatformSelection(platformName);
+                fetchDataFromDB(platformName, platformUsername);
+              }}
+              className={`platform-chip ${selectedPlatform === platformName ? "active" : ""}`}
+            >
+              <span className="platform-chip-main">
+                <img className="logo-tile" src={platformLogo} alt="" />
+                {platformName}
+              </span>
+              <button
+                className="icon-btn"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  postDataToDB(platformName, platformUsername);
+                }}
+                aria-label={`Refresh ${platformName}`}
               >
-                <div className="flex items-center gap-3">
-                  
-                  <img className="w-7 h-7 bg-white rounded-2xl" src={platformLogo} alt={platformName} />
-                  <div 
-                  
-                  className={`leetcodeName ${selectedPlatform==platformName ? "text-white":"text-gray-800"} text-gray-800 font-medium`}>{platformName}</div>
-                </div>
-                <div className="refreshLeetcode flex gap-5 cursor-pointer text-gray-500 hover:text-gray-700 transition">
-                {/* <i className={`fa-solid fa-pen-to-square ${selectedPlatform==name ? "text-white":"text-gray-800"}`}></i> */}
-                  <i
-                  onClick={()=>postDataToDB(platformName,platformUsername)}
-                   className={`fa-solid fa-arrows-rotate  ${selectedPlatform==platformName ? "text-white":"text-gray-800"}` }></i>
-                </div>    
-                </div>
-      
-            )):null }
-          </div>
+                <RefreshCw size={16} />
+              </button>
+            </div>
+          ))}
+          <Link className="platform-chip" to="/projects">
+            <span className="platform-chip-main">
+              <Github className="logo-tile" color="#10140f" aria-hidden="true" />
+              {fetchedData.githubUsername ? "GitHub projects" : "Connect GitHub"}
+            </span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </div>
-    );
+    </aside>
+  );
 };
 
 export default MaximizedSidebar;

@@ -1,10 +1,9 @@
 import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
-// import loginIllustration from "../public/undraw_login_wqkt.svg";/
-import registerIllustration from "../../assets/undraw_sign-up_qamz.svg";
 import {useNavigate} from 'react-router-dom'
 import { GlobalContext } from "../../index";
 import { useGoogleLogin } from "@react-oauth/google";
+import { API_URL } from "../../config";
 
 export function RegisterPage() {
   const [username, setUsername] = useState('');
@@ -12,12 +11,12 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('')
   const navigate=useNavigate();
-  const {setLoggedIn,loggedIn,setAccessToken,setUserInfo}=useContext(GlobalContext);
+  const {setLoggedIn,loggedIn,setAccessToken,setUserInfo,setNotice,redirectionPath}=useContext(GlobalContext);
 
   const handleGoogleLogin=useGoogleLogin({
     onSuccess:async(tokenResponse)=>{
       if (loggedIn) {
-        alert("You are already logged in!");
+        navigate("/dashboard");
         return;
     }
       console.log(tokenResponse)
@@ -32,7 +31,7 @@ export function RegisterPage() {
       console.log(username);
       setEmail(userInfo.email);
       setPassword(userInfo.sub);
-      const response = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/googlelogin`, {
+      const response = await fetch(`${API_URL}/api/user/googlelogin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials:"include",
@@ -76,7 +75,7 @@ export function RegisterPage() {
     e.preventDefault();
     console.log("handle register user frontend endpoint hit")
     try{
-        const url=`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/registerUser`;
+        const url=`${API_URL}/api/user/registerUser`;
 
         const res=await fetch(url,{
           method:'POST',
@@ -94,66 +93,48 @@ export function RegisterPage() {
         const data=await res.json();
         setAccessToken(data.data.accessToken);
         setUserInfo({userData:data.userInfo})
-        navigate('/dashboard');
-        console.log(data);
-
+        navigate(`/${redirectionPath || 'dashboard'}`);
+        }
+        else{
+        const data=await res.json().catch(()=>({}));
+        setNotice({status:"error",title:"Account not created",message:data.message || "Check the details and try again."});
         }
     }
     catch(e){
       console.log(e);
-        alert("error occured while registering the user");
+        setNotice({status:"error",title:"Account not created",message:"The server did not respond. Try again in a moment."});
     }
   }
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-6">
-        <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg flex flex-col items-center">
-          <img src={registerIllustration} alt="Register Illustration" width={250} height={250} className="mb-6" />
-          <h2 className="text-[#6C63FF] text-2xl font-semibold text-center mb-6">
-            Create an Account
-          </h2>
-
-          <form className="w-full flex flex-col space-y-4">
-          <input
-              type="text"
-              onChange={(e)=>setFullName(e.target.value)}
-              placeholder="Full Name"
-              className="p-3 rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
-            />
-            <input
-              type="text"
-              onChange={(e)=>setUsername(e.target.value)}
-              placeholder="Username"
-              className="p-3 rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
-            />
-            <input
-              type="email"
-              onChange={(e)=>setEmail(e.target.value)}
-              placeholder="Email"
-              className="p-3 rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
-            />
-            <input
-              type="password"
-              onChange={(e)=>setPassword(e.target.value)}
-              placeholder="Password"
-              className="p-3 rounded-lg bg-gray-200 text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] transition-transform transform focus:scale-105"
-            />
-            <button
-              onClick={(e)=>handleRegister(e)}
-              className="bg-[#6C63FF] text-white py-3 rounded-lg font-semibold tracking-wide hover:bg-[#5548d9] transition-transform transform hover:scale-105 active:scale-95"
-            >
-              Register
-            </button>
+      <div className="auth-page">
+        <div className="auth-card">
+          <h1>Create an account</h1>
+          <p className="lead">Track seven coding platforms and your GitHub projects for free.</p>
+          <form onSubmit={handleRegister}>
+            <div className="field">
+              <label htmlFor="register-name">Full name</label>
+              <input id="register-name" type="text" onChange={(e)=>setFullName(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="register-username">Username</label>
+              <input id="register-username" type="text" onChange={(e)=>setUsername(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="register-email">Email</label>
+              <input id="register-email" type="email" onChange={(e)=>setEmail(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="register-password">Password</label>
+              <input id="register-password" type="password" onChange={(e)=>setPassword(e.target.value)} minLength={8} required />
+            </div>
+            <button className="btn btn-primary" type="submit">Register</button>
           </form>
-          <p className="text-gray-600 text-center mt-4 text-sm">
-            Already have an account? <Link to="/login" className="text-[#6C63FF]">Login</Link>
+          <p className="auth-switch">
+            Already have an account? <Link to="/login">Login</Link>
           </p>
-          <div className="googleLogin">
-          <div 
-         onClick={handleGoogleLogin}
-          className="signinbutton p-4 mt-4 bg-[#6C63FF] flex items-center justify-evenly gap-2 text-white py-3 rounded-lg font-semibold tracking-wide hover:bg-[#5548d9] transition-transform transform hover:scale-105 active:scale-95">
-        <i className="fa-brands fa-google"></i>
-        <span>Continue with Google</span></div>
-        </div>
+          <button className="btn btn-secondary google-btn" type="button" onClick={handleGoogleLogin}>
+            Continue with Google
+          </button>
         </div>
       </div>
     );

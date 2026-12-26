@@ -1,21 +1,19 @@
 import { useState, useContext } from "react";
-import { GlobalContext } from '../index';
+import { GlobalContext } from "../index";
+import "../components/Dashboard/Dashboard.css";
+import { API_URL } from "../config";
 
 const AddFeedback = () => {
   const { userInfo } = useContext(GlobalContext);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const profileURL = userInfo?.userData?.profilePic?.[0]?.profileURL;
 
   const handleMessageChange = (e) => {
-    const words = e.target.value;
-    console.log(words);
-    if (words.length <= 40) {
-      setMessage(e.target.value);
-    }
+    if (e.target.value.length <= 40) setMessage(e.target.value);
   };
-  console.log("inside add feedback",userInfo?.userData.profilePic[0].profileURL);
-  console.log(userInfo)
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!message.trim()) return;
@@ -23,16 +21,13 @@ const AddFeedback = () => {
     setError(null);
 
     try {
-
-      const res = await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/feedback/post-feedback`, {
+      const res = await fetch(`${API_URL}/api/feedback/post-feedback`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: userInfo?.userData.username,
-          profilePic: userInfo?.userData.profilePic[0].profileURL,
-          content:message,
+          username: userInfo?.userData?.username,
+          profilePic: profileURL || "",
+          content: message,
         }),
       });
 
@@ -46,30 +41,23 @@ const AddFeedback = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-white text-black px-6">
-      <div className="bg-gray-100 p-6 rounded-2xl shadow-lg w-full max-w-lg">
-        <h2 className="text-2xl font-semibold text-[#6C63FF] mb-4 text-center">Add Your Feedback</h2>
-        <div className="flex items-center gap-4 mb-4">
-          <img src={userInfo?.userData.profilePic[0].profileURL|| "https://wallpaper.forfun.com/fetch/9f/9f7ec92717771b778f66961f58cf1e6e.jpeg" } 
-               alt="Profile" 
-               className="w-12 h-12 rounded-full border-2 border-[#6C63FF]" />
-          <span className="text-lg">{userInfo?.username || "Guest"}</span>
-        </div>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <textarea
-            className="w-full p-3 rounded-lg bg-white border border-[#6C63FF] focus:ring-2 focus:ring-[#6C63FF] focus:outline-none"
-            rows="4"
-            placeholder="Write your feedback here... (Max 40 words)"
-            value={message}
-            onChange={handleMessageChange}
-          ></textarea>
-          {error && <p className="text-red-500 text-sm">{error}</p>}
-          <button
-            type="submit"
-            className="bg-[#6C63FF] text-white py-2 rounded-lg font-medium hover:opacity-80 transition"
-            disabled={loading}
-          >
-            {loading ? "Submitting..." : "Submit Feedback"}
+    <div className="feedback-page">
+      <div className="feedback-card">
+        <p className="eyebrow">Feedback</p>
+        <h2>Leave a short note</h2>
+        <p className="lead">Up to 40 characters. Published notes appear on the home page after review.</p>
+        <form className="contact-form" style={{ marginTop: 20 }} onSubmit={handleSubmit}>
+          <div className="platform-chip-main">
+            {profileURL ? <img src={profileURL} alt="" style={{ width: 36, height: 36, borderRadius: "50%" }} /> : null}
+            <span>{userInfo?.userData?.username || "You"}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="feedback-message">Note</label>
+            <textarea id="feedback-message" rows="4" value={message} onChange={handleMessageChange} />
+          </div>
+          {error && <p className="lead">{error}</p>}
+          <button className="btn btn-primary" type="submit" disabled={loading}>
+            {loading ? "Submitting…" : "Submit note"}
           </button>
         </form>
       </div>

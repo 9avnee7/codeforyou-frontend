@@ -1,5 +1,8 @@
 /* eslint-disable react/prop-types */
 import { createContext, useState} from "react";
+import { API_URL } from "./config";
+import { clearStats, loadStats } from "./lib/clientCache";
+import NoticeDialog from "./components/NoticeDialog/NoticeDialog";
 // import leetcode from "../../backend/platform-services/src/models/leetcode";
 // import { useGoogleLogin } from '@react-oauth/google';
 // import {jwtDecode} from 'jwt-decode';
@@ -13,8 +16,9 @@ const GlobalState = ({ children }) => {
     const [totalProblemsSolved, setTotalProblemsSolved] = useState(0);
     const [accessToken,setAccessToken]=useState(null);
     const [userInfo, setUserInfo] = useState(null)
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
     const [rightPaneLoading, setRightPaneLoading] = useState({})
+    const [notice, setNotice] = useState(null)
     const [redirectionPath,setRedirectionPath]=useState('dashboard');
     const [selectedPlatform, setSelectedPlatform] = useState("overall");
     const [sideBar, setSideBar] = useState(false);
@@ -47,7 +51,7 @@ const GlobalState = ({ children }) => {
 
     async function fetchSubmissions(activeYears, handle, requestType) {
         const promises = activeYears.map(year =>
-            fetch(`${import.meta.env.VITE_API_GATEWAY_URL}/api/gfg-user/submission/${year}/${handle}/${requestType}`)
+            fetch(`${API_URL}/api/gfg-user/submission/${year}/${handle}/${requestType}`)
                 .then(res => res.json())
         );
     
@@ -57,9 +61,21 @@ const GlobalState = ({ children }) => {
     }
 
     const postDataToDB=async(platformname,username)=>{
+        if (!username?.trim()) {
+            setNotice({
+                status: "error",
+                title: "Username required",
+                message: `Enter a public ${platformname} username before saving.`,
+            });
+            return;
+        }
 
-        console.log("fetching data from databse");
         setRightPaneLoading((prev=>({...prev,[platformname]:true})));
+        setNotice({
+            status: "loading",
+            title: `Saving ${platformname}`,
+            message: "Fetching public stats and storing them on your dashboard.",
+        });
 
         try{
 
@@ -193,7 +209,7 @@ const GlobalState = ({ children }) => {
 
             }
 
-            const postRes=await fetch(`${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/postcodeforcesdata`,{
+            const postRes=await fetch(`${API_URL}/api/platform/postcodeforcesdata`,{
                 method:'POST',
                 headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({
@@ -229,7 +245,7 @@ const GlobalState = ({ children }) => {
                     contestDetails
                 }
 
-                const postRes=await fetch(`${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/postcodeforcesdata`,{
+                const postRes=await fetch(`${API_URL}/api/platform/postcodeforcesdata`,{
                     method:'POST',
                     headers:{'Content-Type':'application/json'},
                     body:JSON.stringify({
@@ -240,16 +256,43 @@ const GlobalState = ({ children }) => {
                 console.log(postRes);
 
             }
-            localStorage.removeItem(platformname.toLowerCase());
+            clearStats(platformname);
         }
 
+        const extra = { codechef: "codechef", atcoder: "atcoder", hackerrank: "hackerrank" }[platformname.toLowerCase().trim()];
+        if (extra) {
+            const lookup = await fetch(`${API_URL}/api/platform-lookup/${extra}/${encodeURIComponent(username.trim())}`);
+            const details = await lookup.json().catch(() => ({}));
+            if (!lookup.ok) {
+                setNotice({
+                    status: "error",
+                    title: `${platformname} was not saved`,
+                    message: details.message || `No public ${platformname} profile was found.`,
+                });
+                return;
+            }
+            const postRes = await fetch(`${API_URL}/api/platform/post${extra}data`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: details.username, details }),
+            });
+            if (!postRes.ok) {
+                setNotice({
+                    status: "error",
+                    title: `Could not save ${platformname}`,
+                    message: "The profile was found, but the stats could not be stored.",
+                });
+                return;
+            }
+            username = details.username;
+            clearStats(platformname);
+        }
 
-        
         // fetching leetcode data---------    fetching leetcode data--------- fetching leetcode data---------    fetching leetcode data---------
         if(platformname.toLowerCase()==='leetcode'){
         console.log("posting  leetcode data to databse");
         // const username='iheretocode';
-        const res=await fetch(`${import.meta.env.VITE_LEETCODE_SCRAP_URL}/scrape/leetcode?username=${username}`,{
+        const res=await fetch(`${API_URL}/scrape/leetcode?username=${username}`,{
           method:'GET',
           headers:{'Content-Type':'application/json'}
         })
@@ -258,7 +301,12 @@ const GlobalState = ({ children }) => {
             const response=await res.json();
             console.log(response);
             if(!response?.userPublicProfile?.matchedUser){
-                return alert("No user with the username");
+                setNotice({
+                    status: "error",
+                    title: "LeetCode user not found",
+                    message: `No public profile exists for ${username}.`,
+                });
+                return;
             }
 
             // const platformName=response?.platformName;
@@ -304,7 +352,7 @@ const GlobalState = ({ children }) => {
                 })),
                 totalActiveDays 
             }
-            const postRes=await fetch(`${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/postleetcodedata`,{
+            const postRes=await fetch(`${API_URL}/api/platform/postleetcodedata`,{
                 method:'POST',
                 headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({
@@ -315,17 +363,23 @@ const GlobalState = ({ children }) => {
 
             if(postRes.ok){
                 sessionStorage.setItem('platformDetails',JSON.stringify({leetcodeDetails:dataToPost}))
-                alert('data posted succesfully')
-
             }
             else{
-                alert('trouble occured')
+                setNotice({
+                    status: "error",
+                    title: "Could not save LeetCode",
+                    message: "The profile was found, but the stats could not be stored.",
+                });
                 return;
             }
 
         }
         else{
-            alert('error occured while fetching data from api');
+            setNotice({
+                status: "error",
+                title: "Could not reach LeetCode",
+                message: "The profile lookup failed. Try again in a moment.",
+            });
             return
         }
         
@@ -336,19 +390,7 @@ const GlobalState = ({ children }) => {
         console.log("fetching geeksforgeeks data from db");
         try{
 
-        // const username='kdev307';
-        const stringId="67e37978e9e70b69e21a4fc4";
-        const randomStringRes=await fetch(`${import.meta.env.VITE_API_GATEWAY_URL}/string/fetchRandomString/${stringId}`)
-        let randomString="";
-        
-        if(randomStringRes.ok){
-            const randomStringData=await randomStringRes.json();
-            console.log(randomStringData)
-            randomString=randomStringData.data.randomString;
-            console.log("randomString",randomString);
-
-        }
-        const res = await fetch(`${import.meta.env.VITE_API_GATEWAY_URL}/api/gfg-user/${username}/${randomString}`);
+        const res = await fetch(`${API_URL}/api/gfg-user/${encodeURIComponent(username)}`);
 
         if(res.ok){
         const data=await res.json();
@@ -358,29 +400,32 @@ const GlobalState = ({ children }) => {
         const createdDate=userRes?.userInfo?.created_date;
         const createdYear=new Date(createdDate).getFullYear();
         const currentYear=new Date().getFullYear();
+        const startYear = Number.isFinite(createdYear) ? createdYear : currentYear;
 
        const activeYears=[];
-       const totalYear=currentYear-createdYear;
-
-       for(let i=0;i<totalYear;i++){
-            activeYears.push(currentYear-i);
+       for(let year=startYear; year<=currentYear; year++){
+            activeYears.push(year);
        }
-    //    console.log(activeYears)
-
 
         const handle=username;
         const requestType='getYearwiseUserSubmissions';
-        // const year=2025
 
         const submissionRes=await fetchSubmissions(activeYears,handle,requestType);
         
         console.log("submission Res",submissionRes);
 
-        const totalActiveDays = submissionRes.reduce((sum, data) => sum + data.count, 0);
-        const submissionCalendar = submissionRes.flatMap(data => data.result);
+        const submissionCalendar = submissionRes.flatMap(data => data.result || []);
 
-        const calendar=submissionCalendar.flatMap((data)=>Object.entries(data)).slice(0,365);
+        const calendar=submissionCalendar.flatMap((data)=>Object.entries(data || {}));
+        // GFG's own "count" is submissions, so days are counted here.
+        const totalActiveDays=calendar.length;
         console.log(calendar)
+
+        const languages = String(data?.pageProps?.languages || "")
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean);
+        const submissionsInfo = data?.pageProps?.userSubmissionsInfo || {};
 
         const response={
                 username:username,
@@ -391,16 +436,16 @@ const GlobalState = ({ children }) => {
                     count:data[1]
                 })),
                 totalProblemsSolved:data?.pageProps?.userInfo?.total_problems_solved,
-                languagesSolved:data?.pageProps?.languages.split(','),
-                totalQSolved:Object.entries(data?.pageProps?.userSubmissionsInfo).map(([category,problem])=>({
+                languagesSolved:languages,
+                totalQSolved:Object.entries(submissionsInfo).map(([category,problem])=>({
                     QCategory:category,
-                    QCounts:Object.keys(problem).length
+                    QCounts:Object.keys(problem || {}).length
                 }))
         }
 
         // console.log("resoonse is",response)
         try{
-        const postRes=await fetch(`${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/postgfgdata`,{
+        const postRes=await fetch(`${API_URL}/api/platform/postgfgdata`,{
             method:'POST',
             headers:{'Content-Type':'application/json'},
             body:JSON.stringify({
@@ -411,27 +456,42 @@ const GlobalState = ({ children }) => {
 
         if(postRes.ok){
             sessionStorage.setItem('platformDetails',JSON.stringify({GFGDetails:response}))
-            alert('data posted succesfully')
-
+        }
+        else{
+            setNotice({
+                status: "error",
+                title: "Could not save GeeksforGeeks",
+                message: "The profile was found, but the stats could not be stored.",
+            });
+            return;
         }
         }catch(e){
             console.log(e)
-            alert("error posting gfg data to db");
-            setRightPaneLoading((prev=>({...prev,[platformname]:false})));
+            setNotice({
+                status: "error",
+                title: "Could not save GeeksforGeeks",
+                message: "The profile was found, but the stats could not be stored.",
+            });
             return
         }
 
     }
     else{
-        alert("error fetching data from gfg api");
-        setRightPaneLoading((prev=>({...prev,[platformname]:false})));
+        setNotice({
+            status: "error",
+            title: "Could not reach GeeksforGeeks",
+            message: "The profile lookup failed. Check the username and try again.",
+        });
         return
     }
 
 }catch(e){
     console.log(e)
-    alert("unknow error occured",e);
-    setRightPaneLoading((prev=>({...prev,[platformname]:false})));
+    setNotice({
+        status: "error",
+        title: "Could not save GeeksforGeeks",
+        message: "Something went wrong while fetching this profile.",
+    });
     return
 }
 }
@@ -440,7 +500,7 @@ const GlobalState = ({ children }) => {
         console.log("posting coding ninjas data from api to database");
         try{
             // const username='9av_neet';
-            const res = await fetch(`${import.meta.env.VITE_API_GATEWAY_URL}/api/ninja-user/${username}`);
+            const res = await fetch(`${API_URL}/api/ninja-user/${username}`);
             if(res.ok){
             const data=await res.json();
             console.log(data);
@@ -493,7 +553,7 @@ const GlobalState = ({ children }) => {
                     count:calendar[keys]?.total ||0
                 }))
             }
-            await fetch(`${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/postcodingninjasdata`,{
+            await fetch(`${API_URL}/api/platform/postcodingninjasdata`,{
                 method:'POST',
                 headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({
@@ -507,6 +567,11 @@ const GlobalState = ({ children }) => {
         }
         catch(e){
             console.log('Unknown error occured',e);
+            setNotice({
+                status: "error",
+                title: "Could not save Coding Ninjas",
+                message: "Something went wrong while fetching this profile.",
+            });
             return 
         }
 
@@ -518,7 +583,7 @@ const GlobalState = ({ children }) => {
     console.log(userInfo?.userData?.username)
     console.log(userInfo)
 
-    const updateUserRes=await fetch(`${import.meta.env.VITE_IDENTITY_SERVICE_URL}/api/user/updateUserPlatformDetails`,{
+    const updateUserRes=await fetch(`${API_URL}/api/user/updateUserPlatformDetails`,{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         credentials:"include",
@@ -538,24 +603,34 @@ const GlobalState = ({ children }) => {
     const userData=updatedData
     if(updateUserRes.ok){
     sessionStorage.setItem('userInfo',JSON.stringify(userData));
-    localStorage.removeItem(platformname.toLowerCase());
+    clearStats(platformname);
     setUserInfo(updatedData)
-    console.log("user info after updation in index,jsx",userInfo)
-    setRightPaneLoading((prev=>({...prev,[platformname]:false})));
+    setNotice({
+        status: "success",
+        title: `${platformname} saved`,
+        message: "The dashboard will use these stats.",
+    });
 }   else{
-    alert("some error occured on updating user")
+    setNotice({
+        status: "error",
+        title: "Could not update your profile",
+        message: "The platform stats were fetched, but they could not be attached to your account.",
+    });
 }
-    // window.location.reload();
 }
 catch(e){
-    // setRightPaneLoading(true);
-    setRightPaneLoading((prev=>({...prev,[platformname]:false})));
-    alert("error fetching data from  api",e);
+    setNotice({
+        status: "error",
+        title: `Could not save ${platformname}`,
+        message: "Something went wrong while fetching this profile.",
+    });
   }
   finally{
-
-    // window.location.reload();
-
+    setRightPaneLoading((prev=>({...prev,[platformname]:false})));
+    if(window.location.pathname==="/dashboard"){
+        const shown=userInfo?.userData?.platformDetails?.find((item)=>item.platformName===selectedPlatform);
+        await fetchDataFromDB(selectedPlatform,shown?.platformUsername);
+    }
   }
 
 
@@ -574,6 +649,12 @@ catch(e){
 
 
 
+const loadSavedStats=async(name,username)=>{
+    const data=await loadStats(name,username);
+    if(!data) throw new Error(`No ${name} stats are saved yet. Use the refresh button next to the platform.`);
+    return data;
+}
+
 const fetchDataFromDB=async(name,username)=>{
     console.log("fetching data from databse to display on dashboard");
     setRightPaneLoading(true);
@@ -582,12 +663,11 @@ const fetchDataFromDB=async(name,username)=>{
    
         if (name === 'overall') {
             let overallBadges = [];
-            let overallTotalActiveDays = 0;
             let dateSet = new Set();
             let overallSubmissionCalendar = [];
             let overallTotalProblemsSolved = 0;
             let overallContestDetails = [];
-            const userPlatformDetails = userInfo?.userData?.platformDetails;
+            const userPlatformDetails = userInfo?.userData?.platformDetails || [];
             let overallDifficultywiseAnalysis = [];
             const allCalendar = [];
             let overallTopicwiseAnalysisData = [];
@@ -595,48 +675,42 @@ const fetchDataFromDB=async(name,username)=>{
             console.log('platform details');
             console.log(userPlatformDetails);
         
-            for (const data of userPlatformDetails) {
-                const userUsername = data.platformUsername;
-                let userPlatform = data.platformName;
-        
-                if (userPlatform === 'Coding Ninjas') {
-                    userPlatform = 'codingninjas';
-                } else if (userPlatform === 'GeeksforGeeks') {
-                    userPlatform = 'GFG';
-                } else {
-                    userPlatform = userPlatform.toLowerCase();
-                }
-        
-                const localStorageData = JSON.parse(localStorage.getItem(userPlatform));
-                let urlResData = null;
-        
-                if (localStorageData !== null) {
-                    urlResData = localStorageData;
-                } else {
-                    try {
-                        const url = `${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/fetch${userPlatform}datafromDB/${userUsername}`;
-                        const urlRes = await fetch(url, { method: 'GET' });
-        
-                        if (urlRes.ok) {
-                            urlResData = await urlRes.json();
-                            localStorage.setItem(userPlatform, JSON.stringify(urlResData));
-                        }
-                    } catch (e) {
-                        console.log('Error occurred on overall fetching');
-                        console.log(e);
-                    }
-                }
-        
+            const failed = [];
+            const loaded = await Promise.all(
+                userPlatformDetails.map((item) =>
+                    loadStats(item.platformName, item.platformUsername).catch((error) => {
+                        console.error(`Stats for ${item.platformName} failed to load:`, error);
+                        failed.push(item.platformName);
+                        return null;
+                    })
+                )
+            );
+            if (failed.length) {
+                setNotice({
+                    status: "error",
+                    title: "Some stats are missing",
+                    message: `${failed.join(", ")} did not load, so these totals are incomplete. Try again in a few minutes.`,
+                });
+            }
+            setcodeforcesContestDetails([]);
+
+            for (const [index, data] of userPlatformDetails.entries()) {
+                const userPlatform = data.platformName.toLowerCase();
+                const urlResData = loaded[index];
+
                 if (urlResData) {
                     const fetchedData = urlResData?.data;
         
                     overallBadges = [...overallBadges, ...(fetchedData?.badges || [])];
-                    overallTotalActiveDays += fetchedData.totalActiveDays || 0;
                     const calendar = fetchedData?.submissionCalendar || [];
         
-                    if (userPlatform === 'codeforces') {
-                        setcodeforcesContestDetails(fetchedData?.contestDetails || []);
-                    } else if (userPlatform === 'codechef') {
+                    if (userPlatform === 'codeforces' || ((userPlatform === 'codechef' || userPlatform === 'atcoder') && !(overallContestDetails.length))) {
+                        if (fetchedData?.contestDetails?.length) {
+                            overallContestDetails = fetchedData.contestDetails;
+                            setcodeforcesContestDetails(fetchedData.contestDetails);
+                        }
+                    }
+                    if (userPlatform === 'codechef') {
                         setcodechefContestDetails(fetchedData?.contestDetails || []);
                     }
         
@@ -676,11 +750,11 @@ const fetchDataFromDB=async(name,username)=>{
             });
         
             console.log('overallbadges', overallBadges);
-            console.log('overall days', overallTotalActiveDays);
             console.log('overallDifficultywiseAnalysis', overallDifficultywiseAnalysis);
         
             setBadges(overallBadges);
-            setTotalActiveDays(overallTotalActiveDays);
+            // A day with activity on two platforms is still one day.
+            setTotalActiveDays(new Set(overallSubmissionCalendar.filter((day) => day.count > 0).map((day) => day.date.slice(0, 10))).size);
             setTotalProblemsSolved(overallTotalProblemsSolved);
             setSubmissionCalendar(overallSubmissionCalendar);
             setTopicWiseAnalysisData(overallTopicwiseAnalysisData);
@@ -706,6 +780,16 @@ const fetchDataFromDB=async(name,username)=>{
                 (a, b) => new Date(a.date) - new Date(b.date)
             );
         
+            // Longest run of consecutive active days across every platform
+            let longestRun = 0;
+            let run = 0;
+            overallSubmissionCalendar.forEach(({ date, count }, i) => {
+                const gap = i > 0 ? (new Date(date) - new Date(overallSubmissionCalendar[i - 1].date)) / (1000 * 60 * 60 * 24) : 0;
+                run = count > 0 ? (gap === 1 ? run + 1 : 1) : 0;
+                longestRun = Math.max(longestRun, run);
+            });
+            setLongestStreak(longestRun);
+
             // Calculate current streak
             let currentStreak = 0;
             const todayStr = new Date().toISOString().split('T')[0];
@@ -733,27 +817,7 @@ const fetchDataFromDB=async(name,username)=>{
 
 
         if (name.toLowerCase() === 'leetcode') {
-            const url = `${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/fetchleetcodedatafromDB/${username}`;
-            const leetcodeData = JSON.parse(localStorage.getItem(name.toLowerCase()));
-            let data;
-        
-            if (leetcodeData === null) {
-                try {
-                    const res = await fetch(url, { method: 'GET' });
-                    if (res.ok) {
-                        data = await res.json();
-                        localStorage.setItem(name.toLowerCase(), JSON.stringify(data));
-                    } else {
-                        console.error("Failed to fetch LeetCode data");
-                        return;
-                    }
-                } catch (e) {
-                    console.error("Error fetching LeetCode data", e);
-                    return;
-                }
-            } else {
-                data = leetcodeData;
-            }
+            const data = await loadSavedStats(name, username);
         
             setcodeforcesContestDetails([]);
         
@@ -795,20 +859,7 @@ const fetchDataFromDB=async(name,username)=>{
         
     //fetching gfg data from databse
     if (name.toLowerCase() === 'geeksforgeeks') {
-        const cacheKey = name.toLowerCase();
-        const url = `${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/fetchGFGdatafromDB/${username}`;
-    
-        let data;
-        const gfgData = JSON.parse(localStorage.getItem(cacheKey));
-        
-        if (!gfgData) {
-            const res = await fetch(url, { method: 'GET' });
-            if (!res.ok) throw new Error("Failed to fetch GFG data");
-            data = await res.json();
-            localStorage.setItem(cacheKey, JSON.stringify(data));
-        } else {
-            data = gfgData;
-        }
+        const data = await loadSavedStats(name, username);
     
         setcodeforcesContestDetails([]);
         console.log(data);
@@ -849,20 +900,7 @@ const fetchDataFromDB=async(name,username)=>{
     
     if (name.toLowerCase().trim() === 'coding ninjas') {
         console.log('Fetching Coding Ninjas data from database...');
-        const cacheKey = name.toLowerCase();
-        const url = `${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/fetchcodingninjasdatafromDB/${username}`;
-    
-        let data;
-        const ninjasData = JSON.parse(localStorage.getItem(cacheKey));
-    
-        if (!ninjasData) {
-            const res = await fetch(url, { method: 'GET' });
-            if (!res.ok) throw new Error("Failed to fetch Coding Ninjas data");
-            data = await res.json();
-            localStorage.setItem(cacheKey, JSON.stringify(data));
-        } else {
-            data = ninjasData;
-        }
+        const data = await loadSavedStats(name, username);
     
         setcodeforcesContestDetails([]);
         console.log(data);
@@ -908,20 +946,7 @@ const fetchDataFromDB=async(name,username)=>{
     }
     
     if (name.toLowerCase() === 'codeforces') {
-        const cacheKey = name.toLowerCase();
-        const url = `${import.meta.env.VITE_PLATFORM_SERVICES_URL}/api/platform/fetchcodeforcesdatafromDB/${username}`;
-    
-        let data;
-        const cfData = JSON.parse(localStorage.getItem(cacheKey));
-    
-        if (!cfData) {
-            const res = await fetch(url, { method: 'GET' });
-            if (!res.ok) throw new Error("Failed to fetch Codeforces data");
-            data = await res.json();
-            localStorage.setItem(cacheKey, JSON.stringify(data));
-        } else {
-            data = cfData;
-        }
+        const data = await loadSavedStats(name, username);
     
         console.log("Codeforces", data);
     
@@ -959,15 +984,42 @@ const fetchDataFromDB=async(name,username)=>{
         setlanguageWiseAnalysis(data?.data?.languagesSolved);
         setcodeforcesContestDetails(data?.data?.contestDetails);
     }
+
+    if (['codechef', 'atcoder', 'hackerrank'].includes(name.toLowerCase().trim())) {
+        const data = await loadSavedStats(name, username);
+        setBadges(data?.data?.badges);
+        const calendarData = data?.data?.submissionCalendar || [];
+        calendarData.sort((a, b) => new Date(a.date) - new Date(b.date));
+        let currentStreak = 0;
+        for (let i = calendarData.length - 1; i >= 0; i--) {
+            const current = new Date(calendarData[i].date);
+            const next = i < calendarData.length - 1 ? new Date(calendarData[i + 1].date) : null;
+            if (i === calendarData.length - 1 || (next && (next - current) / (1000 * 60 * 60 * 24) === 1)) currentStreak++;
+            else break;
+        }
+        setSubmissionCalendar(calendarData);
+        setCurrentStreak(currentStreak);
+        setTotalSubmission(calendarData.reduce((sum, day) => sum + (Number(day.count) || 0), 0));
+        setDifficultyWiseAnalysis(data?.data?.totalQSolved);
+        setTotalActiveDays(data?.data?.totalActiveDays);
+        setLongestStreak(data?.data?.largestStreak);
+        setTopicWiseAnalysisData(data?.data?.topicWiseQSolved);
+        setTotalProblemsSolved(data?.data?.totalProblemsSolved);
+        setlanguageWiseAnalysis(data?.data?.languagesSolved);
+        setcodeforcesContestDetails(data?.data?.contestDetails || []);
+    }
     
-    setRightPaneLoading(false)
-   
 }
 catch(e){
-    console.log(e)
-
-    // setRightPaneLoading(true);  
-    alert("Error occured",e);
+    console.error("Dashboard stats failed to load:",e)
+    setNotice({
+        status: "error",
+        title: "Stats not loaded",
+        message: e.message,
+    });
+}
+finally{
+    setRightPaneLoading(false)
 }
 }
 
@@ -976,11 +1028,12 @@ catch(e){
             ,selectedPlatform,setSelectedPlatform,sideBar,setSideBar,handleSideBar,handlePlatformSelection,topicWiseAnalysisData,setTopicWiseAnalysisData,
             setSubmissionCalendar,submissionCalendar,postDataToDB,setTotalQSolved,totalQSolved,totalActiveDays,setTotalActiveDays,
             badges,setBadges,longestStreak,setLongestStreak,totalSubmission,setTotalSubmission,currentStreak,setCurrentStreak,
-            data,setData,difficultyWiseAnalysis,setDifficultyWiseAnalysis,fetchDataFromDB,rightPaneLoading,setRightPaneLoading,
+            data,setData,difficultyWiseAnalysis,setDifficultyWiseAnalysis,fetchDataFromDB,rightPaneLoading,setRightPaneLoading,notice,setNotice,
             setPlatformNameToDisplay,platformNameToDisplay,languageWiseAnalysis,setlanguageWiseAnalysis,platformDetailsofUser,setPlatformDetailsofUser,totalProblemsSolved,
             codeforcesContestDetails,codechefContestDetails
         }}>
             {children}
+            <NoticeDialog />
         </GlobalContext.Provider>
     );
 };

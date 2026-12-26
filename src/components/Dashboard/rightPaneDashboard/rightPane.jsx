@@ -1,279 +1,196 @@
-import React ,{useContext, useEffect, useState} from "react";
-
-import {platformDetails} from "../../platformApi/api";
+/* eslint-disable react/prop-types */
+import { useContext, useEffect, useRef, useState } from "react";
 import CalendarHeatmap from "react-calendar-heatmap";
-import {subDays} from "date-fns"
-import {Chart as ChartJS, plugins} from "chart.js/auto";
-import { Doughnut,Bar } from "react-chartjs-2";
+import { subDays } from "date-fns";
+import "chart.js/auto";
+import { Doughnut } from "react-chartjs-2";
+import { motion, useReducedMotion } from "framer-motion";
 import { GlobalContext } from "../../../index";
-import './rightPane.css'
 import BarchartComponent from "../../charts/barChart";
 import AddProfile from "../../addProfile/addProfile";
 import ApexChart from "../../contestChart/contestAreaChart";
+import PinnedProjects from "../../projects/PinnedProjects";
+import { CountUp } from "../../motion/interactions";
+import BadgeImage from "../../badges/BadgeImage";
+import { cssToken, useThemeName } from "../../../lib/theme";
+import DashboardCustomize from "../DashboardCustomize";
+import { DEFAULT_DASHBOARD_PREFS } from "../../../lib/dashboardPrefs";
 
-const RightPane = () => {
+const BADGE_PREVIEW = 6;
 
-    const {platformNameToDisplay,badges,submissionCalendar,currentStreak,longestStreak,totalSubmission,totalActiveDays,
-        difficultyWiseAnalysis,languageWiseAnalysis,setTotalSubmission,codechefContestDetails,codeforcesContestDetails,rightPaneLoading,userInfo,totalProblemsSolved
-    }=useContext(GlobalContext)
+const badgeLabel = (name = "") => name.split("-").flatMap((part, index, parts) => (
+  index < parts.length - 1 ? [part, "-", <wbr key={`${part}-${index}`} />] : [part]
+));
+const chartColors = () => [
+  cssToken("--accent", "#d6ff4a"),
+  cssToken("--forest", "#8ee0b0"),
+  cssToken("--gold", "#f0c36a"),
+  cssToken("--danger", "#ff8b80"),
+  cssToken("--ink-soft", "#c9c4b6"),
+];
 
-    
-    console.log(typeof(badges));
+const heatClass = (value) => {
+  if (!value?.count) return "color-empty";
+  if (value.count <= 2) return "color-scale-1";
+  if (value.count <= 4) return "color-scale-2";
+  if (value.count <= 6) return "color-scale-3";
+  return "color-scale-4";
+};
 
-  
-    
-    useEffect(()=>{
-        if(badges.length>0){
-          const badgesToDisplay=badges.slice(0,4);
-          // console.log('object:=?',badges.slice(0,4).length);
-            setBadgesToFetch(badgesToDisplay)
-}
-    },[badges])
-    
-    // console.log(badgesToDisplay)
-    // console.log("badges to display ",badgesToDisplay)
-    // const [selectedPlatform,setSelectedPlatform]=useState('overall');
-    // const [sideBar,setSideBar]=useState(true);
-    // const [submissionCalendar, setSubmissionCalendar] = useState([]);
-    const [badgesToFetch ,setBadgesToFetch]=useState([]);
-    const [loadContent,setLoadContent]=useState(false);
-    const today=new Date();
-    const getClassForValue = (value) => {
-        // console.log(value)
-        if (!value || value.count === 0) return "fill-gray-200";
-        if (value.count <= 2) return "fill-green-200";
-        if (value.count <= 4) return "fill-green-300";
-        if (value.count <= 6) return "fill-green-400";
-        if (value.count <= 10) return "fill-green-500";
+const formatDay = (date) => new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-        return "fill-green-600";
-    };
-    
-    
-    // setTotalSubmission(submissionCalendar.length);
-    const displayAllBadges=()=>{
-            setBadgesToFetch(badges);
-            setLoadContent(true)
-    }
-    const displayLessBadges=()=>{
-        setBadgesToFetch(badges.slice(0,4));
-            setLoadContent(false)
-    }
+const RightPane = ({ prefs = DEFAULT_DASHBOARD_PREFS, onCustomize }) => {
+  const {
+    platformNameToDisplay, badges, submissionCalendar, currentStreak, longestStreak, totalActiveDays,
+    difficultyWiseAnalysis, codeforcesContestDetails, rightPaneLoading, userInfo, totalProblemsSolved,
+  } = useContext(GlobalContext);
+  const [allBadges, setAllBadges] = useState(false);
+  const [hoveredDay, setHoveredDay] = useState(null);
+  const heatmap = useRef(null);
+  const reduceMotion = useReducedMotion();
+  useThemeName();
+  const colors = chartColors();
+  const today = new Date();
 
-   
+  const ready = !rightPaneLoading && userInfo?.userData?.platformDetails?.length > 0;
 
-  
+  // On phones the year scrolls sideways; start at the recent end.
+  useEffect(() => {
+    if (ready && heatmap.current) heatmap.current.scrollLeft = heatmap.current.scrollWidth;
+  }, [ready, platformNameToDisplay]);
 
-    // pie chart data -----------data -----------data -----------data -----------
-    const difficultyLabel=[];
-    const difficultyData=[];
-    // console.log('in righ pane')
-    console.log(difficultyWiseAnalysis);
-    difficultyWiseAnalysis.forEach((data) => {
-    if(data.QCategory.toLowerCase()!=='all'){
-      difficultyLabel.push(data.QCategory),
-      difficultyData.push(data.QCounts);}
-});
-console.log('difficulty label',difficultyLabel,difficultyData)
-    const data = {
-      labels: difficultyLabel,
-      datasets: [
-        {
-          data:difficultyData,
-          backgroundColor: ["#22C55E", "#FACC15", "#EF4444","#6A64FD"],
-          hoverOffset: 4,
-        },
-      ],
-    };
-    const options = {
-      cutout: "80%", // Adjust hole size
-      rotation: -90, // Start from top
-      hoverOffset: 30, // Expands section on hover
-    };
+  if (rightPaneLoading) return <div className="page-fallback">Loading platform stats…</div>;
+  if (!ready) return <AddProfile />;
 
-    const label=[];
-    const newData=[];
+  const awards = badges || [];
+  const difficulty = (difficultyWiseAnalysis || []).filter((item) => item.QCategory.toLowerCase() !== "all" && item.QCounts > 0);
+  const submissions = (submissionCalendar || []).reduce((sum, day) => sum + (Number(day.count) || 0), 0);
+  const contests = codeforcesContestDetails || [];
 
-    console.log(languageWiseAnalysis)
-    languageWiseAnalysis.map((value)=>{
-        // console.log(value)
-        label.push(value.languageName);
-        if(value?.problemsSolved)
-        newData.push(value.problemsSolved);
+  const rise = (delay = 0) => (reduceMotion ? {} : {
+    initial: { opacity: 0, y: 18 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] },
+  });
 
-    })
-
-
-    const languageData = {
-        labels: label,
-        datasets: [
-          {
-            data:newData,
-            backgroundColor: ["#22C55E", "#FACC15", "#EF4444",'#6A64FD'],
-            hoverOffset: 4,
-          },
-        ],
-      };
-      const languageOptions = {
-        cutout: "80%", // Adjust hole size
-        rotation: -90, // Start from top
-        hoverOffset: 30, // Expands section on hover
-        plugins: {
-          legend: {
-            display: false // Hides the legend
-          }}
-      };
-
-     // bar chart data -----------data -----------data -----------data -----------
-    
-    let totalProblems =0;
-    difficultyData.map((num)=>
-      totalProblems+=num
-  )
-  // if(platformNameToDisplay.toLowerCase()==='leetcode'){
-  //   totalProblems-=difficultyData[0];
-  // }
-
-  console.log("inside rightpane",userInfo);
   return (
-    <div className="w-full h-fit">
+    <div className="rightCodingStats" key={platformNameToDisplay}>
+      <div className="dash-head">
+        <motion.h2 {...rise(0)}>{platformNameToDisplay}</motion.h2>
+        {onCustomize ? <DashboardCustomize prefs={prefs} onChange={onCustomize} /> : null}
+      </div>
 
-     { (!rightPaneLoading && userInfo?.userData?.platformDetails?.length>0) ? (
-       <div className="rightCodingStats w-full flex flex-col bg-gray-100 rounded-2xl shadow-md transition hover:shadow-lg p-5 gap-5 ">
-        <h2 className="text-xl font-semibold text-gray-700">{platformNameToDisplay}</h2>
+      <div className="stats-row">
+        <motion.div className="stat-card" {...rise(0.05)}>
+          <div className="statHeading">Problems solved</div>
+          <div className="statValue"><CountUp value={totalProblemsSolved ?? 0} /></div>
+        </motion.div>
+        <motion.div className="stat-card" {...rise(0.1)}>
+          <div className="statHeading">Active days</div>
+          <div className="statValue"><CountUp value={totalActiveDays ?? 0} /></div>
+        </motion.div>
+      </div>
 
-        {/* Add coding stats content here */}
-    <div className="firstRow flex gap-5">
-    {/* Total Problems Solved */}
-    <div className="firstRowFirstComponent flex gap-5 ">
-    <div className="displayTotalQuestions w-[50%] shadow-md transition hover:shadow-lg p-6 rounded-lg bg-white relative">
-        {/* Info Icon */}
-        <div className="absolute top-2 right-2 group">
-            <i className="fa-solid fa-circle-info text-gray-500 cursor-pointer"></i>
-            <div className="absolute hidden group-hover:block bg-gray-800 text-white text-xs rounded-lg p-2 w-40 right-0 mt-1">
-                Total problems solved across platforms.
-            </div>
+      <motion.div className="stat-card" {...rise(0.14)}>
+        <div className="streak-row">
+          <div>{submissions.toLocaleString()} submissions</div>
+          <div>Max streak: <strong>{longestStreak ?? 0}</strong></div>
+          <div>Current streak: <strong>{currentStreak ?? 0}</strong></div>
         </div>
-
-        <div className="flex flex-col items-center justify-center text-center">
-            <div className="statHeading text-xl font-bold">Total Problems Solved</div>
-            <div className="statValue text-4xl font-extrabold">{totalProblemsSolved}</div>
-        </div>
-    </div>
-
-    {/* Total Active Days */}
-    <div className="displayTotalActiveDays w-[50%] shadow-md transition hover:shadow-lg p-6 rounded-lg bg-white relative">
-        {/* Info Icon */}
-        <div className="absolute top-2 right-2 group">
-            <i className="fa-solid fa-circle-info text-gray-500 cursor-pointer"></i>
-            <div className="absolute hidden group-hover:block bg-gray-800 text-white text-xs rounded-lg p-2 w-40 right-0 mt-1">
-                Days you have coded at least once.
-            </div>
-        </div>
-
-        <div className="flex flex-col items-center justify-center text-center">
-            <div className="statHeading text-xl font-bold">Total Active Days</div>
-            <div className="statValue text-4xl font-extrabold">{totalActiveDays}</div>
-        </div>
-    </div>
-    </div>
-
-    {/* Submission Stats */}
-    <div className="displaySubmissionStats w-[70%] shadow-md transition hover:shadow-lg p-6 rounded-lg bg-white relative">
-        {/* Info Icon */}
-        <div className="absolute top-2 right-2 group">
-            <i className="fa-solid fa-circle-info text-gray-500 cursor-pointer"></i>
-            <div className="absolute hidden group-hover:block bg-gray-800 text-white text-xs rounded-lg p-2 w-40 right-0 mt-1">
-                Your submission stats and streak info.
-            </div>
-        </div>
-
-        <div className="flex items-center justify-evenly">
-            <div className="totalSubmission text-[15px] font-bold">
-                {totalSubmission} 
-            </div>
-            <div className="largestStreak text-[15px]">
-                Max. Streak: <span className="font-extrabold">{longestStreak}</span>
-            </div>
-            <div className="currentStreak text-[15px]">
-                Current Streak: <span className="font-extrabold">{currentStreak}</span>
-            </div>
-
-        </div>
-        <CalendarHeatmap
-            startDate={subDays(today,365)}
-            endDate={today}
-            values={submissionCalendar} 
-            classForValue={getClassForValue}
-            gutterSize={4}
-            // showWeekdayLabels
-           
+        <div className="heatmap-scroll swipe-x" ref={heatmap} role="region" aria-label="Year of activity" onPointerLeave={() => setHoveredDay(null)}>
+          <div>
+            <CalendarHeatmap
+              startDate={subDays(today, 365)}
+              endDate={today}
+              values={submissionCalendar || []}
+              classForValue={heatClass}
+              gutterSize={3}
+              onMouseOver={(_, value) => setHoveredDay(value?.date ? value : null)}
+              onClick={(value) => setHoveredDay(value?.date ? value : null)}
             />
-    </div>
-</div>
-
-{/* second row ---------------------------------------------------------------------------------------------------------------------------------- */}
-<div className="secondRow flex gap-5">
-  
-  {badges.length > 0 ?<section className="awardsSection shadow-md hover:shadow-lg transition rounded-md bg-white w-[50%] flex justify-center flex-col items-center ">
-    <h2 className="awardHeading text-2xl text-bold p-5">Awards({badges.length})</h2>
-   
-<br />
-<div className="superAwardsWrapper flex flex-col w-[90%] justify-center items-center">
-<div className={`awardsWrapper grid ${badges.length === 1 ? "grid-cols-1" : 
-                                        badges.length === 2 ? "grid-cols-2" : 
-                                        badges.length === 3 ? "grid-cols-3" : 
-                                        "grid-cols-4"} 
-               gap-4 w-[95%] max-h-[200px] overflow-y-auto overflow-x-hidden`}>
-      {badges.length > 0 ? (  
-        badgesToFetch.map(({ badgeLink, badgeDate, badgeName }, index) => (
-          <div key={index} className="individualAward flex flex-col justify-center items-center">
-            <img src={badgeLink} alt={`${badgeName} badge`} className="w-[70%]" loading="lazy" />
-            <div className="badgeInfo flex flex-col justify-center items-center text-center w-[30%] text-[10px]">
-              <p className="badgeName ">{badgeName}</p>
-              {badgeDate ? <div className="badgeDate ">{badgeDate.split('T')[0]}</div>: null}
-            </div>
           </div>
-        ))
-      ) : (
-        <p className="noAwards ">No awards earned yet.</p>
+        </div>
+        <p className="heatmap-readout" aria-hidden="true">
+          {hoveredDay ? `${formatDay(hoveredDay.date)}: ${hoveredDay.count || 0} submissions` : "Pick a day to see its count"}
+        </p>
+      </motion.div>
+
+      <div className="stats-row-secondary">
+        {prefs.awards && awards.length > 0 && (
+          <motion.section className={`awardsSection${allBadges ? " is-expanded" : ""}`} {...rise(0.18)}>
+            <h3 className="awardHeading">Awards ({awards.length})</h3>
+            <div className="awardsWrapper">
+              {awards.slice(0, allBadges ? undefined : BADGE_PREVIEW).map(({ badgeLink, badgeDate, badgeName }, index) => (
+                <motion.div
+                  key={`${badgeName}-${index}`}
+                  className="individualAward"
+                  {...(reduceMotion ? {} : { initial: { opacity: 0, scale: 0.92 }, animate: { opacity: 1, scale: 1 }, transition: { duration: 0.28, delay: Math.min(index, 8) * 0.03 } })}
+                >
+                  <BadgeImage src={badgeLink} />
+                  <p>{badgeLabel(badgeName)}</p>
+                  {badgeDate ? <div>{badgeDate.split("T")[0]}</div> : null}
+                </motion.div>
+              ))}
+            </div>
+            {awards.length > BADGE_PREVIEW && (
+              <button type="button" className="btn btn-secondary" onClick={() => setAllBadges(!allBadges)}>
+                {allBadges ? "Show fewer" : `Show all ${awards.length}`}
+              </button>
+            )}
+          </motion.section>
+        )}
+
+        {prefs.difficulty && (
+        <motion.section className="problemsStats" {...rise(0.22)}>
+          <h3 className="awardHeading">Difficulty</h3>
+          {difficulty.length === 0 ? (
+            <p className="form-status">No difficulty breakdown for this platform.</p>
+          ) : (
+            <div className="problem-split">
+              <div className="problem-ring">
+                <Doughnut
+                  data={{
+                    labels: difficulty.map((item) => item.QCategory),
+                    datasets: [{ data: difficulty.map((item) => item.QCounts), backgroundColor: colors, borderWidth: 0, borderRadius: 4, spacing: 3, hoverOffset: 6 }],
+                  }}
+                  options={{
+                    cutout: "78%",
+                    layout: { padding: 6 },
+                    maintainAspectRatio: false,
+                    animation: reduceMotion ? false : { duration: 700 },
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                  }}
+                />
+                <div><strong>{difficulty.reduce((sum, item) => sum + item.QCounts, 0)}</strong><small>graded</small></div>
+              </div>
+              <ul className="problem-legend">
+                {difficulty.map((item, index) => (
+                  <li key={item.QCategory}><i style={{ background: colors[index % colors.length] }} />{item.QCategory}<b>{item.QCounts}</b></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </motion.section>
+        )}
+      </div>
+
+      {prefs.contests && (
+      <motion.section className="third-row" {...rise(0.26)}>
+        {contests.length > 0
+          ? <ApexChart contestDetails={{ codeforcesContestDetails: contests }} />
+          : <p className="form-status">No contest rating history is saved for this view yet. Codeforces, CodeChef and AtCoder ratings show up here.</p>}
+      </motion.section>
       )}
 
+      {prefs.topics && (
+      <motion.section className="third-row" {...rise(0.3)}>
+        <BarchartComponent />
+      </motion.section>
+      )}
+
+      {prefs.projects && <PinnedProjects />}
     </div>
-     {  badges.length>4 ? !loadContent? <div onClick={displayAllBadges} className="seemore text-[15px] font-light">see more...</div> :<div onClick={displayLessBadges} className="seeless text-[15px] font-light">see less...</div>:null}
-    </div>
-  </section>:null }
+  );
+};
 
-  <section className="problemsStats shadow-md hover:shadow-lg transition rounded-md bg-white w-[50%] flex justify-center flex-col items-center">
-      <div className="doughnutContainer relative flex  w-[100%] justify-center items-center text-center" >
-        <div className="questionDoughnut">
-        <Doughnut data={data} options={options} />
-        </div>
-          <div className="languageDoughnut absolute w-[30%] pt-5">
-          <Doughnut data={languageData} options={languageOptions}  />
-          </div>
-          <div className="totalCountContainer text-4xl font-bold absolute">{totalProblemsSolved}</div>
-      </div>
-        
-  </section>
-
-  
-</div>
-
-{/* third row ------------------------------------------------------------------------------------------------------------ */}
-<section className="third-row bg-white shadow-md hover:shadow-lg transition rounded-md w-full p-5 relative">
-     {codechefContestDetails.length>0 || codeforcesContestDetails.length>0? <ApexChart contestDetails={{codeforcesContestDetails,codechefContestDetails}}/>:null}
-</section>
-
-
-<section className="third-row bg-white shadow-md hover:shadow-lg transition rounded-md w-full p-5 relative">
-  <BarchartComponent/>
-</section>
-
-</div>) : <AddProfile/>}
-
-    </div>
-  )
-}
-
-export default RightPane
+export default RightPane;
