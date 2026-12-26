@@ -11,13 +11,15 @@
   /* Keeps dropdowns above the scroll-progress strip */
   position: relative;
   z-index: 1;
-  max-width: var(--page);
+  width: 100%;
+  max-width: none;
   height: 100%;
   margin: 0 auto;
   padding: 0 var(--gutter);
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
+  min-width: 0;
 }
 
 /* Brand: a 3x3 heatmap that ripples on hover */
@@ -90,7 +92,7 @@
   background: var(--bg-input);
 }
 
-.nav-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.nav-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
 .nav-auth { display: flex; gap: 8px; }
 
 /* Contest countdown */
@@ -121,7 +123,7 @@
 .account-trigger[aria-expanded="true"] { background: var(--bg-input); color: var(--ink); }
 
 .contest-name {
-  max-width: 190px;
+  max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -402,8 +404,9 @@
 .palette li[aria-selected="true"] .palette-enter { opacity: 1; }
 .palette-empty { margin: 0; padding: 12px 20px 20px; color: var(--ink-soft); }
 
-@media (max-width: 1180px) {
+@media (max-width: 1520px) {
   .contest-name { display: none; }
+  .contest-trigger { padding: 0 10px; }
 }
 
 @media (max-width: 960px) {
